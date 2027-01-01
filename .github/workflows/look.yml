@@ -1,0 +1,60 @@
+name: The pages once more, on the 1409 package with Kodi r47 (build-ios-look1409f)
+# The pages (scripts/ios_simulator.py) again on the package of run 53206889184, on an iPad: there the Mac began the app only 5 minutes after it was told to, and the look had gone by then. Nothing is
+# built, released or tagged here, no secret and no account, and no site is asked for a film.
+on:
+  push:
+    branches: [build-ios-look1409f]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: build-ios-look1409f
+  cancel-in-progress: true
+jobs:
+  hold:
+    name: pages in Apple's simulator (${{ matrix.device }})
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [ipad]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          sparse-checkout: scripts
+      - name: The package of build 1409, as it is
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          name: Kodi-iOS-Reimagined-build-1409
+          path: ${{ runner.temp }}/package
+          run-id: 53206889184
+          github-token: ${{ github.token }}
+      - name: The app is there
+        run: |
+          count="$(find "$RUNNER_TEMP/package" -name '*.ipa' | wc -l | tr -d ' ')"
+          if [ "$count" != 1 ]; then echo "::error::$count packages to look at, one is expected"; exit 1; fi
+      - name: The pages
+        timeout-minutes: 75
+        run: python3 -B scripts/ios_simulator.py "$RUNNER_TEMP"/package/*.ipa ${{ matrix.device }} "$RUNNER_TEMP/look" pages
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pages-${{ matrix.device }}
+          path: |
+            ${{ runner.temp }}/look/*
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Nothing of it is wrong
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/look/result.json" <<'END'
+          import json, sys
+          result = json.load(open(sys.argv[1]))
+          wrong = result['wrong'] + (['stopped: ' + result['stopped']] if 'stopped' in result else [])
+          for text in wrong:
+              print('::error::' + text)
+          sys.exit(1 if wrong else 0)
+          END

@@ -1,0 +1,6 @@
+<settings version="2">
+  <setting id="set_subtitle">true</setting>
+  <setting id="ask_resume">true</setting>
+  <setting id="allow_directory_listing">false</setting>
+  <setting id="clean_folder">false</setting>
+</settings>

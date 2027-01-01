@@ -1,0 +1,23 @@
+#!/bin/bash
+# Stands in front of the real gh for this one build only (build-ios.yml): `gh release download <tag> ... --pattern <asset> --dir <folder>` is answered from kept/<tag>/<asset>
+# when that folder came with the commit. Everything else, also `--output -`, goes to the real gh unchanged. The callers check the pinned sha256 themselves.
+set -u
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+kept=${KODI_KEPT:-$here/../../kept}
+if [ "${1:-}" = release ] && [ "${2:-}" = download ] && [ -n "${3:-}" ] && [ -d "$kept/$3" ]; then
+  tag=$3 asset= folder=
+  args=("${@:4}")
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    case ${args[i]} in
+      --pattern) asset=${args[i+1]:-} ;;
+      --dir) folder=${args[i+1]:-} ;;
+    esac
+  done
+  if [ -n "$asset" ] && [ -n "$folder" ]; then
+    if [ -f "$kept/$tag/$asset" ]; then mkdir -p "$folder" && cp "$kept/$tag/$asset" "$folder/$asset"; exit; fi
+    echo "kept/$tag has no $asset" >&2; exit 1
+  fi
+fi
+mapfile -t all < <(type -ap gh)
+for real in "${all[@]}"; do [ "$real" -ef "${BASH_SOURCE[0]}" ] || exec "$real" "$@"; done
+echo 'the real gh is not here' >&2; exit 127

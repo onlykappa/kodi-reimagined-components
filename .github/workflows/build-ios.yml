@@ -1,0 +1,62 @@
+name: Five first starts (build-ios-look)
+# One question to an app that is already built: does it stay open at five first starts, and has Kodi every skin setting the package lists? No site is asked for a film. Nothing is built, released or tagged here.
+on:
+  push:
+    branches: [build-ios-look]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: build-ios-look
+  cancel-in-progress: true
+jobs:
+  first:
+    name: First starts in Apple's simulator (${{ matrix.how }})
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [new]      # the app taken off and put on again each time
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          sparse-checkout: scripts
+      - name: The package of build 1403, as it is
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          name: Kodi-iOS-Reimagined-build-1403
+          path: ${{ runner.temp }}/package
+          run-id: 53156561611
+          github-token: ${{ github.token }}
+      - name: The app is there
+        run: |
+          count="$(find "$RUNNER_TEMP/package" -name '*.ipa' | wc -l | tr -d ' ')"
+          if [ "$count" != 1 ]; then echo "::error::$count packages to look at, one is expected"; exit 1; fi
+      - name: Five first starts of a fresh app
+        timeout-minutes: 30
+        run: python3 -B scripts/ios_first_start.py "$RUNNER_TEMP"/package/*.ipa ${{ matrix.how }} "$RUNNER_TEMP/look" 5 25
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: first-start-${{ matrix.how }}
+          path: ${{ runner.temp }}/look/*
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Nothing of it is wrong
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/look/result.json" <<'END'
+          import json, sys
+          result = json.load(open(sys.argv[1]))
+          wrong = result['wrong'] + (['stopped: ' + result['stopped']] if 'stopped' in result else [])
+          looked = [start for start in result['starts'] if start.get('settings not named') is not None]
+          if len(result['starts']) != 5 or len(looked) != 5:
+              wrong.append('%d of 5 starts came about, in %d the settings were read' % (len(result['starts']), len(looked)))
+          print(result.get('in numbers'), '|', result.get('settings'))
+          for text in wrong:
+              print('::error::' + text)
+          sys.exit(1 if wrong else 0)
+          END

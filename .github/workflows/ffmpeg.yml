@@ -1,0 +1,20 @@
+name: Small converter for Windows (test build)
+on: {push: {branches: [build-ffmpeg]}}
+permissions: {contents: read}
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix nasm meson ninja-build cmake pkg-config autoconf automake libtool make git curl python3 xz-utils bzip2
+      - name: Build
+        run: |
+          set -o pipefail
+          bash migration/windows/ffmpeg/build-ffmpeg.sh out 2>&1 | tee build.log | grep -vE '^(  CC|  CXX|\[[0-9]+/[0-9]+\])' | tail -n 400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: small-ffmpeg, path: "out\nbuild.log", if-no-files-found: warn, retention-days: 5}

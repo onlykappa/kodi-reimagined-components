@@ -1,0 +1,111 @@
+name: Build Windows
+# A temporary branch of the public components repository: the Windows test package and its regression round, on free minutes. No secrets (Drive sign-in is off), artifacts only,
+# no release. The branch, its runs and its artifacts are deleted after the download. A red job is repeated alone: gh run rerun RUN --failed; new code: push the branch anew.
+on:
+  push:
+    branches: [build-windows-side]
+permissions:
+  contents: read
+concurrency:
+  group: build-windows-side
+  cancel-in-progress: true
+env:
+  PYTHONUTF8: '1'
+  PACKAGE_KIND: 'Windows test package, not a release'
+  GH_TOKEN: ${{ github.token }}      # kept public parts are read with gh
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Offline provider and browse regressions
+        run: python -B scripts/run_provider_check_tests.py --report provider-check-tests.json
+      - run: python -B scripts/test_windows_package.py
+      - run: python -B scripts/test_windows_installer.py
+      - run: python -B -m unittest scripts.test_windows_dropped scripts.test_addon_own_paths scripts.test_addon_signin
+      - name: Inno Setup (installer builder)
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          echo "${env:ProgramFiles(x86)}\Inno Setup 6" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - run: python -B scripts/windows_airplay_libs.py
+      - run: python -B scripts/windows_ffmpeg.py
+      - name: The package and the installer
+        run: |
+          $env:GITHUB_RUN_NUMBER = '240'      # this repository counts from 1; the public Windows app is 239 and must not be offered as an update
+          python -B scripts/windows_package_probe.py
+      - name: Notes
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\windows-installer-out" | Out-Null
+          "Windows test package, build 240. Not a release. Google Drive sign-in is off: it was built without the Google values." | Out-File "$env:RUNNER_TEMP\windows-installer-out\NOTES.txt" -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows-package-evidence, path: windows-package-evidence/, retention-days: 1}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kodi-Reimagined-Setup-240-test
+          path: |
+            ${{ runner.temp }}/windows-installer-out/Kodi-Reimagined-Setup-x64-TEST.exe
+            ${{ runner.temp }}/windows-installer-out/NOTES.txt
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with: {name: kodi-reimagined-windows-portable-240-test, path: '${{ runner.temp }}/windows-package-out/', if-no-files-found: error, retention-days: 1}
+  tests:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install pillow==13.0.0      # two picture tests need it
+      - name: Regression tests, every red one named
+        shell: bash
+        run: |
+          red=""
+          for name in file_lock windows_payload windows_runtime windows_initialize windows_ui addons_home addons_list addon_detail v12_set2 popup_motion closed_pages lookup_guard windows_page_loop pc_dpad_reach windows_package windows_installer python38_compat windows_capabilities private_file prepare_downloads debrid_drive episode_watch drive_upload_pieces debrid_token debrid_account torbox torbox_downloads prepare_accounts account_switch elementum_cloud drive_accounts_page drive_target download_e2e; do
+            if [ "$RUNNER_OS" = Linux ]; then case $name in windows_ui|v12_set2) continue;; esac; fi      # they read the pages and folders of a PC
+            echo "::group::$name"; python -B scripts/test_$name.py || red="$red $name"; echo "::endgroup::"
+          done
+          [ -z "$red" ] || { echo "::error::Red:$red"; exit 1; }
+  keep:
+    name: still works ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix: {part: ['1/3', '2/3', '3/3']}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install pillow==13.0.0
+      - run: python -B -X utf8 scripts/must_keep.py ${{ matrix.part }}
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {probe: initializer, evidence: windows-initializer-evidence}
+          - {probe: application, evidence: windows-application-evidence}
+    name: native ${{ matrix.probe }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -B scripts/windows_${{ matrix.probe }}_probe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: '${{ matrix.evidence }}', path: '${{ matrix.evidence }}/', retention-days: 1}

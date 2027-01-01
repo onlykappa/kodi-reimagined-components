@@ -1,0 +1,105 @@
+# Kodi iOS bootstrap add-on: settings labels (Kodi 21 settings need numbered labels; plain text shows blank).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32011"
+msgid "Updates"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Check GitHub for a newer version when Kodi starts"
+msgstr ""
+
+msgctxt "#32013"
+msgid "GitHub token (read-only; only needed while the repository is private)"
+msgstr ""
+
+msgctxt "#32014"
+msgid "Check for updates now"
+msgstr ""
+
+msgctxt "#32015"
+msgid "Library"
+msgstr ""
+
+msgctxt "#32016"
+msgid "Download new episodes automatically"
+msgstr ""
+
+msgctxt "#32017"
+msgid "Scan iPhone files for movies and shows"
+msgstr ""
+
+msgctxt "#32018"
+msgid "Refresh Library"
+msgstr ""
+
+msgctxt "#32019"
+msgid "Google Drive"
+msgstr ""
+
+msgctxt "#32020"
+msgid "Prepare downloaded movies and shows for Kodi and AirPlay"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Library status"
+msgstr ""
+
+msgctxt "#32022"
+msgid "Upload the Elementum videos you keep to Google Drive › Kodi Downloads"
+msgstr ""
+
+msgctxt "#32023"
+msgid "Remove the phone copy once Google Drive has it"
+msgstr ""
+
+msgctxt "#32024"
+msgid "Background downloads, uploads and preparation"
+msgstr ""
+
+msgctxt "#32025"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#32026"
+msgid "Last TV used by Play on TV"
+msgstr ""
+
+msgctxt "#32027"
+msgid "Also show Apple's AirPlay audio button during playback"
+msgstr ""
+
+msgctxt "#32028"
+msgid "AI Upscale test (one video, counted only)"
+msgstr ""
+
+msgctxt "#32029"
+msgid "Copy downloads to Google Drive only on Wi-Fi"
+msgstr ""
+
+msgctxt "#32030"
+msgid "Make downloads ready while they copy"
+msgstr ""
+
+msgctxt "#32031"
+msgid "Pause The Loop's background work"
+msgstr ""
+
+msgctxt "#32032"
+msgid "Notifications"
+msgstr ""
+
+msgctxt "#32033"
+msgid "Send a test notification"
+msgstr ""
+
+msgctxt "#32034"
+msgid "Check game sources in the background"
+msgstr ""
+
+msgctxt "#32035"
+msgid "AirPlay: send HDR films to the TV as SDR"
+msgstr ""

@@ -1,0 +1,58 @@
+{
+  "owner_approved": true,
+  "architecture": "direct-addon-maintainer-oauth-relay",
+  "relay": "https://drive.signinserver.com",
+  "addons": [
+    {
+      "id": "plugin.googledrive",
+      "version": "1.6.14",
+      "repository": "cguZZman/plugin.googledrive",
+      "commit": "4afe90331a9bb8aed4324e3686f2fb6d410f338d",
+      "manifest_git_blob": "3740c5a8f29b81b584c7091320cb3142a28377e8",
+      "requires": [
+        {
+          "id": "xbmc.python",
+          "minimum_version": "3.0.0",
+          "optional": false
+        },
+        {
+          "id": "script.module.clouddrive.common",
+          "minimum_version": "1.5.21",
+          "optional": false
+        }
+      ],
+      "platforms": [
+        "all"
+      ],
+      "runtime_verified": false
+    },
+    {
+      "id": "script.module.clouddrive.common",
+      "version": "1.5.21",
+      "repository": "cguZZman/script.module.clouddrive.common",
+      "commit": "35c94f265eab8324e504f3929ce05da359c17eed",
+      "manifest_git_blob": "0affeca558c8cb89e16c7bc6b2d6480408cdb0d6",
+      "requires": [
+        {
+          "id": "xbmc.python",
+          "minimum_version": "3.0.0",
+          "optional": false
+        },
+        {
+          "id": "script.module.dateutil",
+          "minimum_version": null,
+          "optional": false
+        },
+        {
+          "id": "script.module.pyqrcode",
+          "minimum_version": null,
+          "optional": false
+        }
+      ],
+      "platforms": [
+        "all"
+      ],
+      "runtime_verified": false
+    }
+  ]
+}

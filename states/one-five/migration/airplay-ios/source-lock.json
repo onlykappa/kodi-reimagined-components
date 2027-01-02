@@ -1,0 +1,16 @@
+{
+  "framework_release": {
+    "tag": "kodi-airplay-r85",
+    "asset": "KodiAirPlay.framework.zip",
+    "sha256": "8e88c5b0af2b42b1a8e29f8ebd548cbcaeac621039ebefe1291f6a2ed11322e7"
+  },
+  "previous": {
+    "tag": "kodi-airplay-r84",
+    "asset": "KodiAirPlay.framework.zip",
+    "sha256": "c9e683a905d075bad3d0f5dbded56c2220a380f4fff34754f4ebbc4938c6cde1"
+  },
+  "source_commit": "aa6e10ba010e60e99397b5155265f8ef17eda290",
+  "verified_run": 53008955738,
+  "verified_host_run": 52695049247,
+  "pin_note": "r85 (repairs B1 to B6): compiled in run 53008955738, host tests green in run 52695049247 at 6f864ef5; kept only in the private builds repository. r84 kept as previous; device acceptance pending."
+}

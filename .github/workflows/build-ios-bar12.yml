@@ -1,0 +1,39 @@
+name: iPhone menu bar r12 (temporary branch)
+# NOT a workflow where it lies: for the public components repository it is copied to .github/workflows/ of the branch build-ios-bar12, which is deleted after the download.
+# Only a push to that branch starts it. No secrets, nothing is released or tagged; the results are artifacts.
+on:
+  push:
+    branches: [build-ios-bar12]
+permissions:
+  contents: read
+jobs:
+  bar:
+    name: Compile the bar, take pictures
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The bar for the iPhone
+        run: |
+          xcodebuild -version
+          bash migration/glassbar-ios/build-glassbar.sh "$RUNNER_TEMP/glassbar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kodi-glassbar-framework
+          path: ${{ runner.temp }}/glassbar/KodiGlassBar.framework.zip*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Pictures in the simulator
+        run: |
+          mkdir -p "$RUNNER_TEMP/look"
+          set -o pipefail
+          python3 -u migration/glassbar-ios/look/look.py "$RUNNER_TEMP/look" 2>&1 | tee "$RUNNER_TEMP/look/report.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: glassbar-pictures
+          path: ${{ runner.temp }}/look
+          if-no-files-found: warn
+          retention-days: 3

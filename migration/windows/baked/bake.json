@@ -1,0 +1,12 @@
+{
+ "files": [
+  "script-skinviewtypes-includes.xml",
+  "script-skinvariables-generator-includes-.xml"
+ ],
+ "key": "136b1d93dbf038db667e13a81e614e059b55d53c7b6863005692234aff402e82",
+ "versions": {
+  "nodes": "r1",
+  "package": "1.0.0",
+  "skin": "1:3.4.8"
+ }
+}

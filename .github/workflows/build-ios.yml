@@ -1,0 +1,164 @@
+name: 1.6 over 1.5 on an iPhone, with the repaired Continue (build-ios-circle)
+# On the branch build-ios-circle only. No secret, no release, no tag, no kept copy: its results are artifacts, kept for a day.
+# 1.6 as it is pinned (1424, Kodi r48) and 1.5 (1418). One Mac: 1.5 with a place in a film, 1.6 over it, Continue, and a reload of the skin while the film is sideways.
+# A made-up film server of its own; no site is asked for a film or a game, nobody is signed in.
+on:
+  push:
+    branches: [build-ios-circle]
+permissions:
+  contents: read
+concurrency:
+  group: build-ios-circle
+  cancel-in-progress: true
+jobs:
+  app:
+    name: Build ${{ matrix.state }} (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - {state: one-five, build: '1418'}
+          - {state: new, build: '1424'}
+    env:
+      KODI_IPAD_SIDEWAYS: '1'
+      KODI_IOS_BUILD: ${{ matrix.build }}
+      KODI_KEPT: ${{ github.workspace }}/kept
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false      # the archives lie in this commit as plain files
+      - name: The files of this state
+        run: |
+          chmod +x migration/public-build/gh
+          echo "$GITHUB_WORKSPACE/migration/public-build" >> "$GITHUB_PATH"
+          mv states "$RUNNER_TEMP/states"
+          if [ "${{ matrix.state }}" = one-five ]; then src="$RUNNER_TEMP/states/one-five"; else src="$GITHUB_WORKSPACE"; fi
+          [ -d "$src/scripts" ]
+          echo "SRC=$src" >> "$GITHUB_ENV"
+      - name: AirPlay r85, this package's Kodi and glass bar r11 are the named ones
+        working-directory: ${{ env.SRC }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          for lock,key in (('airplay-ios','framework_release'),('glassbar-ios','framework_release'),('ios-portrait','executable_release')):
+              pin=json.loads(pathlib.Path('migration',lock,'source-lock.json').read_text(encoding='utf-8'))[key]
+              part=pathlib.Path(os.environ['KODI_KEPT'],pin['tag'],pin['asset'])
+              data=zipfile.ZipFile(part).read('Kodi') if key=='executable_release' else part.read_bytes()
+              assert hashlib.sha256(data).hexdigest()==pin['sha256'],pin['tag']
+              print(pin['tag'],'ok')
+          PY
+      - name: Python 3.11 for the bundle bytecode
+        id: py311
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+          update-environment: false
+      - name: Acquire pinned provider fixtures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ env.SRC }}
+        run: python3 -B scripts/provider_addons.py --output "$RUNNER_TEMP/provider-inputs"
+      - name: Install pyflakes and Pillow (the undefined-name test must not skip; the poster test makes its own pictures)
+        working-directory: ${{ env.SRC }}
+        run: python3 -m pip install 'pyflakes==4.1.0' 'pillow==13.0.0'
+      - name: Acquire public pinned sources and build review ZIP
+        working-directory: ${{ env.SRC }}
+        run: |
+          python3 -B scripts/build_import_review.py --foundation-report reports/ios-foundation-addon-audit.json --output "$RUNNER_TEMP/kodi-import-review"
+      - name: Apply full bundle twice and restore clean synthetic profile
+        working-directory: ${{ env.SRC }}
+        run: |
+          python3 -B scripts/smoke_import_bundle.py --bundle "$RUNNER_TEMP/kodi-import-review/Kodi-iOS-Customized-Import.zip" --report "$RUNNER_TEMP/kodi-import-review/full-import-smoke.json"
+      - name: Acquire isolated official foundation for customized IPA
+        working-directory: ${{ env.SRC }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/customized-foundation"
+          deb=org.xbmc.kodi-ios_21.3_iphoneos-arm64.deb
+          fetch() { curl --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --output "$RUNNER_TEMP/customized-foundation/foundation.deb" "$1"; }
+          want=c80e2e4eded0b3be9f9c8cd19a73e3f3ac7171575dd6f08cfddf14312ca81eb8
+          # Kodi's mirror first; if it fails, the kept copy in release third-party-sources-1 (accepted only if it has the same pinned digest).
+          if ! { fetch "https://mirrors.kodi.tv/releases/darwin/ios-arm64/$deb" && printf '%s  %s\n' "$want" "$RUNNER_TEMP/customized-foundation/foundation.deb" | sha256sum --check; }; then
+            echo "Kodi's mirror failed or differed; trying the kept copy"
+            fetch "https://github.com/onlykappa/kodi-reimagined-components/releases/download/third-party-sources-1/$deb"
+          fi
+          printf '%s  %s\n' "$want" "$RUNNER_TEMP/customized-foundation/foundation.deb" | sha256sum --check
+          dpkg-deb --extract "$RUNNER_TEMP/customized-foundation/foundation.deb" "$RUNNER_TEMP/customized-foundation/unpacked"
+      - name: Acquire pinned portrait pieces (rotation-aware Kodi executable, Liquid Glass tab bar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ env.SRC }}
+        run: python3 -B scripts/ios_portrait.py --fetch "$RUNNER_TEMP/portrait-inputs"
+      - name: Acquire pinned Python modules, app add-ons and the AirPlay framework (no download engine)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ env.SRC }}
+        run: python3 -B scripts/fetch_elementum_inputs.py --output "$RUNNER_TEMP/elementum-inputs"
+      - name: Acquire the five pinned subtitle fonts (numbered 1 to 5, SIL Open Font License)
+        working-directory: ${{ env.SRC }}
+        run: python3 -B scripts/fetch_subtitle_fonts.py "$RUNNER_TEMP/subtitle-fonts"
+      - name: Build and validate full customized unsigned ARM64 IPA
+        env:
+          KODI_IOS_PYTHON311: ${{ steps.py311.outputs.python-path }}
+        working-directory: ${{ env.SRC }}
+        run: |
+          # The bundle was just rebuilt from pinned, hash-checked sources; pin the IPA to that exact bundle.
+          bundle_sha=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['sha256'])" "$RUNNER_TEMP/kodi-import-review/import-review-report.json")
+          python3 -B scripts/build_customized_ipa.py --app "$RUNNER_TEMP/customized-foundation/unpacked/Applications/Kodi.app" --deb "$RUNNER_TEMP/customized-foundation/foundation.deb" --bundle "$RUNNER_TEMP/kodi-import-review/Kodi-iOS-Customized-Import.zip" --expected-sha256 "$bundle_sha" --work "$RUNNER_TEMP/customized-app" --output "$RUNNER_TEMP/customized-ipa" --elementum "$RUNNER_TEMP/elementum-inputs" --portrait-inputs "$RUNNER_TEMP/portrait-inputs" --providers "$RUNNER_TEMP/provider-inputs" --fonts "$RUNNER_TEMP/subtitle-fonts"
+      - name: The package, its report and how many files it has
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP"/customized-ipa/*.ipa "$RUNNER_TEMP/out/${{ matrix.state }}.ipa"
+          cp "$RUNNER_TEMP/customized-ipa/ipa-report.json" "$RUNNER_TEMP/out/${{ matrix.state }}-ipa-report.json"
+          python3 - "$RUNNER_TEMP/out/${{ matrix.state }}.ipa" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/out/${{ matrix.state }}-files.txt"
+          import sys,zipfile
+          names=[n for n in zipfile.ZipFile(sys.argv[1]).namelist() if not n.endswith('/')]
+          print('${{ matrix.state }} (${{ matrix.build }}): %d files. Google Drive sign-in is off. Unsigned, for the simulator only.'%len(names))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: package-${{ matrix.state }}
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+          compression-level: 0      # an .ipa is packed already
+          retention-days: 1
+  look:
+    name: ${{ matrix.what }}, in Apple's simulator
+    needs: app
+    runs-on: macos-15
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false      # each tells something of its own
+      matrix:
+        what: [update]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/package
+      - name: The look
+        timeout-minutes: 85
+        run: |
+          p="$RUNNER_TEMP/package"; out="$RUNNER_TEMP/looks/${{ matrix.what }}"
+          mkdir -p "$RUNNER_TEMP/looks"
+          [ -f "$p/new.ipa" ] && [ -f "$p/one-five.ipa" ]
+          python3 -B scripts/ios_look_phones16.py update "$p/new.ipa" "$out" "$p/one-five.ipa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: look-${{ matrix.what }}
+          path: |
+            ${{ runner.temp }}/looks/*
+            !${{ runner.temp }}/looks/work-*
+          if-no-files-found: warn
+          retention-days: 1
+      - name: What was wrong
+        if: always()
+        run: python3 -B scripts/ios_look_phones16.py judge "$RUNNER_TEMP/looks"

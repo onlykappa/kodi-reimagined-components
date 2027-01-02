@@ -1,0 +1,53 @@
+name: Windows release, tried on a clean PC
+# Only in the private builds repo, after the release windows-<BUILD> is there. Machines side by side, 15 minutes at most:
+#   update     the public 1.4 installed and started, a person's things put in, this release over it the way the app does it, started twice, uninstalled
+#   update-closed, update-old   the same with Kodi long closed; with 1.4's own Setup: to see what a red `update` comes from
+#   held, held-for-ever   another program holds a file of the real 1.4 for 12 s, or never lets go: then 1.4 has to be whole and open again
+#   portable   a fresh install as one zip, into the same private release, for the HOME PC (Setup itself may not run on a PC with the real app on it)
+#   patience   made-up programs hold a file and close late, against Setup as it was and as it is now (trial_patient_installer.py): alone, for a branch with patience in its name, release/windows-1.5-patience-check
+# A push of the branch release/windows-1.5-check starts it: a new workflow that is not on the default branch cannot be started by hand.
+on:
+  push:
+    branches: ['release/windows-*-check']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: ${{ github.repository == 'onlykappa/kodi-reimagined-builds' && !contains(github.ref, 'patience') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [update, update-closed, held, held-for-ever, portable]      # there are also update-old and race-0 to race-4 (run 53167074394: all five green)
+    name: ${{ matrix.what }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      PYTHONUTF8: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Preserve source bytes on Windows
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -B scripts/windows_update_check.py ${{ matrix.what }}
+  patience:
+    if: ${{ github.repository == 'onlykappa/kodi-reimagined-builds' && contains(github.ref, 'patience') }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Preserve source bytes on Windows
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Inno Setup (installer builder)
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - run: python -B scripts/trial_patient_installer.py "$env:RUNNER_TEMP\patience"

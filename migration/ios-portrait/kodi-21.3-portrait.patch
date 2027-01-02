@@ -1,0 +1,2616 @@
+diff --git a/tools/depends/Makefile.include.in b/tools/depends/Makefile.include.in
+index 1903fec..b1a6b70 100644
+--- a/tools/depends/Makefile.include.in
++++ b/tools/depends/Makefile.include.in
+@@ -66,7 +66,9 @@ READELF=@READELF@
+ OBJDUMP=@OBJDUMP@
+
+ CMAKE=@prefix@/@tool_dir@/bin/cmake -DCMAKE_TOOLCHAIN_FILE=$(PREFIX)/share/Toolchain.cmake -DCMAKE_INSTALL_PREFIX=$(PREFIX)
+-CFLAGS=@platform_cflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include
++# Kodi-iOS: clang 15+ turned these old-C warnings into errors; the pinned libraries predate that.
++CLANG_COMPAT_CFLAGS=-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-function-pointer-types -Wno-error=int-conversion
++CFLAGS=@platform_cflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include $(CLANG_COMPAT_CFLAGS)
+ LDFLAGS=-L@prefix@/@deps_dir@/lib @platform_ldflags@
+ ASFLAGS=@platform_asflags@
+ CXXFLAGS=@platform_cxxflags@ @platform_includes@ -isystem @prefix@/@deps_dir@/include
+@@ -99,7 +101,7 @@ READELF_FOR_BUILD=@READELF_FOR_BUILD@
+ OBJDUMP_FOR_BUILD=@OBJDUMP_FOR_BUILD@
+ CMAKE_FOR_BUILD=@prefix@/@tool_dir@/bin/cmake -DCMAKE_TOOLCHAIN_FILE=$(NATIVEPREFIX)/share/Toolchain-Native.cmake -DCMAKE_INSTALL_PREFIX=$(NATIVEPREFIX)
+
+-NATIVE_CFLAGS=@host_includes@ -I@prefix@/@tool_dir@/include
++NATIVE_CFLAGS=@host_includes@ -I@prefix@/@tool_dir@/include $(CLANG_COMPAT_CFLAGS)
+ NATIVE_LDFLAGS=@host_includes@ -L@prefix@/@tool_dir@/lib
+ NATIVE_CPPFLAGS=@host_includes@ -I@prefix@/@tool_dir@/include
+ NATIVE_CXXFLAGS=@host_includes@ -I@prefix@/@tool_dir@/include
+diff --git a/tools/depends/native/libpng/Makefile b/tools/depends/native/libpng/Makefile
+index 6059b69..23b2766 100644
+--- a/tools/depends/native/libpng/Makefile
++++ b/tools/depends/native/libpng/Makefile
+@@ -23,6 +23,9 @@ all: .installed-$(PLATFORM)
+ $(PLATFORM): $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
+ 	rm -rf $(PLATFORM)/*; mkdir -p $(PLATFORM)
+ 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
++	# Kodi-iOS: libpng 1.6.37 includes the classic-Mac <fp.h> whenever TARGET_OS_MAC is defined, which current
++	# Apple SDKs always do (later libpng dropped that test); keep the classic-Mac compilers only.
++	cd $(PLATFORM); sed -i.orig 's/ || defined(__SC__) || defined(TARGET_OS_MAC)/ || defined(__SC__)/' pngpriv.h
+ 	cd $(PLATFORM); $(CONFIGURE)
+
+ $(LIBDYLIB): $(PLATFORM)
+diff --git a/tools/depends/native/zlib/Makefile b/tools/depends/native/zlib/Makefile
+index be8e481..81b4eee 100644
+--- a/tools/depends/native/zlib/Makefile
++++ b/tools/depends/native/zlib/Makefile
+@@ -22,6 +22,9 @@ $(PLATFORM): $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
+ 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)
+ 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
+ 	cd $(PLATFORM); patch -p1 -i ../visibility.patch
++	# Kodi-iOS: zlib 1.2.13 turns fdopen into NULL whenever TARGET_OS_MAC is defined, which current macOS SDKs
++	# do in stdio.h (zlib 1.3 dropped that test); keep the classic-Mac-only branch.
++	cd $(PLATFORM); sed -i.orig 's/defined(MACOS) || defined(TARGET_OS_MAC)/defined(MACOS)/' zutil.h
+ 	cd $(PLATFORM); $(CONFIGURE)
+
+ $(LIBDYLIB): $(PLATFORM)
+diff --git a/tools/depends/target/gnutls/Makefile b/tools/depends/target/gnutls/Makefile
+index f60773d..c6d30c5 100644
+--- a/tools/depends/target/gnutls/Makefile
++++ b/tools/depends/target/gnutls/Makefile
+@@ -16,6 +16,10 @@ DEPS = ../../Makefile.include Makefile ../../download-files.include \
+ #      __gnutls_fread_file in libgnutls.a(read-file.o)
+ #      _rpl_getdelim in libgnutls.a(getdelim.o)
+ #      ...
++ifeq ($(OS),darwin_embedded)
++  # Kodi-iOS: no hand-written aarch64 assembly (fails through gas-preprocessor.pl with current clang).
++  CONFIGURE_OPTIONS+= --disable-hardware-acceleration
++endif
+ CONFIGURE_OPTIONS+= ac_cv_func_malloc_0_nonnull=yes \
+                     ac_cv_func_realloc_0_nonnull=yes
+
+diff --git a/tools/depends/target/libffi/LIBFFI-VERSION b/tools/depends/target/libffi/LIBFFI-VERSION
+index 9d1e722..1c4c61c 100644
+--- a/tools/depends/target/libffi/LIBFFI-VERSION
++++ b/tools/depends/target/libffi/LIBFFI-VERSION
+@@ -1,4 +1,8 @@
+ LIBNAME=libffi
+-VERSION=3.4.2
++# Kodi-iOS: libffi before 3.4.7 fails to assemble its aarch64 code with LLVM 19 / Xcode 16
++# ("invalid CFI advance_loc expression"; reproduced with clang 19, fixed upstream in 3.4.7).
++# Fetched from the upstream release, checked against this SHA512.
++VERSION=3.4.8
+ ARCHIVE=$(LIBNAME)-$(VERSION).tar.gz
+-SHA512=31bad35251bf5c0adb998c88ff065085ca6105cf22071b9bd4b5d5d69db4fadf16cadeec9baca944c4bb97b619b035bb8279de8794b922531fddeb0779eb7fb1
++FULL_URL=https://github.com/libffi/libffi/releases/download/v$(VERSION)/$(ARCHIVE)
++SHA512=05344c6c1a1a5b44704f6cf99277098d1ea3ac1dc11c2a691c501786a214f76184ec0637135588630db609ce79e49df3dbd00282dd61e7f21137afba70e24ffe
+diff --git a/tools/depends/target/libffi/Makefile b/tools/depends/target/libffi/Makefile
+index ad0f910..d9594dd 100644
+--- a/tools/depends/target/libffi/Makefile
++++ b/tools/depends/target/libffi/Makefile
+@@ -16,6 +16,10 @@ $(PLATFORM): $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
+ 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)
+ 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
+ 	cd $(PLATFORM); $(CONFIGURE)
++	# Kodi-iOS: current clang rejects libffi 3.4.2's aarch64 CFI directives once they pass through
++	# gas-preprocessor.pl ("invalid CFI advance_loc expression"); clang assembles these .S files itself,
++	# so the generated Makefile's CCAS drops the preprocessor.
++	cd $(PLATFORM); sed -i.orig 's|[^ ]*/gas-preprocessor\.pl ||g' Makefile
+
+ $(LIBDYLIB): $(PLATFORM)
+ 	$(MAKE) -j 1 -C $(PLATFORM)
+diff --git a/tools/depends/target/libgcrypt/Makefile b/tools/depends/target/libgcrypt/Makefile
+index bb5a005..264dc72 100644
+--- a/tools/depends/target/libgcrypt/Makefile
++++ b/tools/depends/target/libgcrypt/Makefile
+@@ -18,6 +18,8 @@ ifeq ($(findstring apple-darwin, $(HOST)), apple-darwin)
+     # explicitly disable getentropy for ios/tvos as AC_CHECK_FUNCS(getentropy) incorrectly
+     # succeeds as of libgcrypt 1.9.4
+     CONFIGURE_FLAGS+= ac_cv_func_getentropy=no
++    # Kodi-iOS: aarch64 assembly fails through gas-preprocessor.pl with current clang; use the C code.
++    CONFIGURE_FLAGS+= --disable-asm
+   endif
+ endif
+
+diff --git a/tools/depends/target/libpng/Makefile b/tools/depends/target/libpng/Makefile
+index eae10a3..6e3c5e7 100644
+--- a/tools/depends/target/libpng/Makefile
++++ b/tools/depends/target/libpng/Makefile
+@@ -30,6 +30,9 @@ all: .installed-$(PLATFORM)
+ $(PLATFORM): $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
+ 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)/build
+ 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
++	# Kodi-iOS: libpng 1.6.37 includes the classic-Mac <fp.h> whenever TARGET_OS_MAC is defined, which current
++	# Apple SDKs always do (later libpng dropped that test); keep the classic-Mac compilers only.
++	cd $(PLATFORM); sed -i.orig 's/ || defined(__SC__) || defined(TARGET_OS_MAC)/ || defined(__SC__)/' pngpriv.h
+ 	cd $(PLATFORM)/build; $(CMAKE) $(CMAKE_OPTIONS) ..
+
+ .installed-$(PLATFORM): $(PLATFORM)
+diff --git a/tools/depends/target/nettle/Makefile b/tools/depends/target/nettle/Makefile
+index 84f28b0..4504250 100644
+--- a/tools/depends/target/nettle/Makefile
++++ b/tools/depends/target/nettle/Makefile
+@@ -14,6 +14,10 @@ ifeq ($(CPU),arm64)
+   CONFIGURE_FLAGS=-disable-assembler
+ endif
+ endif
++# Kodi-iOS: aarch64 assembly fails through gas-preprocessor.pl with current clang; use the C code.
++ifeq ($(OS),darwin_embedded)
++  CONFIGURE_FLAGS=--disable-assembler
++endif
+
+ # configuration settings
+ CONFIGURE=cp -f $(CONFIG_SUB) $(CONFIG_GUESS) .; \
+diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
+--- a/xbmc/application/Application.cpp
++++ b/xbmc/application/Application.cpp
+@@ -209,6 +209,208 @@
+
+ #define MAX_FFWD_SPEED 5
+
++#if defined(TARGET_DARWIN_IOS)
++// Kodi-iOS r22: the portrait tab bar (KodiGlassBar.framework r5, migration/glassbar-ios) is shown by Kodi itself.
++// Python services start ~2-4.5 s after Home on the phone (owner logs, docs/PERFORMANCE.md), so a bar driven from
++// the setup add-on appeared late. Kodi now loads the framework from the app's Frameworks folder once its frame loop
++// runs, claims it (kodi_glassbar_set_native_owner) and follows the same rules as glassbar.controller in
++// migration/bundled-bootstrap/resources/lib/glassbar.py: shown on the five tab pages in portrait with Arctic Fuse,
++// hidden for modal dialogs, other windows (fullscreen video, visualisation, settings...) and landscape. A tapped tab
++// runs the same builtins as ios_tabs.tab_actions, posted through the app messenger like xbmc.executebuiltin. The
++// setup add-on sees the claim (kodi_glassbar_native_owner) and only keeps the Search field. A framework without the
++// claim symbol (r4 or older) is left to the add-on, as before.
++#include "windowing/GraphicContext.h"
++
++#include <chrono>
++#include <dlfcn.h>
++#include <string>
++#include <vector>
++
++namespace
++{
++struct KodiIOSGlassBar
++{
++  bool loaded = false;
++  void (*show)(int) = nullptr;
++  void (*select)(int) = nullptr;
++  int (*takeTap)() = nullptr;
++  int (*setTabs)(const char*) = nullptr; // KodiGlassBar r10 and later; without it the bar keeps its five tabs
++  std::vector<int> layout{0, 1, 4, 5, 6}; // kGlassBarTabs indices in bar order (the r9 five until set_tabs is called)
++  int (*knows)(const char*) = nullptr; // KodiGlassBar r11 and later: whether it has a tab newer than r10
++  std::string layoutCsv;
++  int page = -1; // position in layout of the tab page on screen, -1 none
++  bool shown = false;
++  bool skinFlagChecked = false;
++  std::chrono::steady_clock::time_point next{};
++};
++KodiIOSGlassBar s_glassBar;
++
++// Every tab the native bar knows, in ios_tabs.PHONE_ALL order (the page conditions are glassbar.PAGES, the same ones in the
++// same order; Live has no page, it opens its own screen). The bar shows the subset glassbar.layout computes.
++struct KodiIOSGlassBarTab
++{
++  const char* id;
++  const char* page;
++};
++const KodiIOSGlassBarTab kGlassBarTabs[] = {
++    {"home", "Window.IsActive(home) + String.IsEmpty(Window(Home).Property(Portrait.Tab))"},
++    {"movies", "Window.IsActive(home) + String.IsEqual(Window(Home).Property(Portrait.Tab),movies)"},
++    {"live", ""},
++    {"sports", ""},
++    {"tv", "Window.IsActive(home) + String.IsEqual(Window(Home).Property(Portrait.Tab),tv)"},
++    {"library", "Window.IsActive(1103) | Window.IsActive(1104)"},
++    {"search", "Window.IsActive(1105)"},
++};
++constexpr int kGlassBarTabCount = 7;
++
++void KodiIOSGlassBarLoad()
++{
++  s_glassBar.loaded = true;
++  const std::string path =
++      URIUtils::AddFileToFolder(CUtil::GetFrameworksPath(), "KodiGlassBar.framework", "KodiGlassBar");
++  // The same image the setup add-on opens with ctypes later (dyld shares one copy, so one bar and one owner flag).
++  void* lib = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
++  if (!lib)
++  {
++    CLog::Log(LOGINFO, "Kodi iOS tab bar: no KodiGlassBar framework, the skin's own bar stays");
++    return;
++  }
++  auto claim = reinterpret_cast<void (*)(int)>(dlsym(lib, "kodi_glassbar_set_native_owner"));
++  auto show = reinterpret_cast<void (*)(int)>(dlsym(lib, "kodi_glassbar_show"));
++  auto select = reinterpret_cast<void (*)(int)>(dlsym(lib, "kodi_glassbar_select"));
++  auto takeTap = reinterpret_cast<int (*)()>(dlsym(lib, "kodi_glassbar_take_tap"));
++  if (!claim || !show || !select || !takeTap)
++  {
++    // Never dlclose: the add-on still drives this older framework.
++    CLog::Log(LOGINFO, "Kodi iOS tab bar: KodiGlassBar before r5, the setup add-on drives it");
++    return;
++  }
++  s_glassBar.setTabs = reinterpret_cast<int (*)(const char*)>(dlsym(lib, "kodi_glassbar_set_tabs"));
++  s_glassBar.knows = reinterpret_cast<int (*)(const char*)>(dlsym(lib, "kodi_glassbar_knows"));
++  claim(1);
++  s_glassBar.show = show;
++  s_glassBar.select = select;
++  s_glassBar.takeTap = takeTap;
++  CLog::Log(LOGINFO, "Kodi iOS tab bar: KodiGlassBar driven by Kodi");
++}
++
++void KodiIOSPostBuiltin(const std::string& builtin)
++{
++  CServiceBroker::GetAppMessenger()->PostMsg(TMSG_EXECUTE_BUILT_IN, -1, -1, nullptr, builtin);
++}
++
++// Called by CApplication::Process on Kodi's application thread, once per frame loop.
++void KodiIOSGlassBarTick()
++{
++  if (!s_glassBar.loaded)
++    KodiIOSGlassBarLoad();
++  if (!s_glassBar.show || !CServiceBroker::GetGUI())
++    return;
++  std::unique_lock<CCriticalSection> lock(CServiceBroker::GetWinSystem()->GetGfxContext());
++  CGUIWindowManager& windows = CServiceBroker::GetGUI()->GetWindowManager();
++  CGUIInfoManager& info = CServiceBroker::GetGUI()->GetInfoManager();
++  int context = windows.GetTopmostModalDialog();
++  if (context == WINDOW_INVALID)
++    context = windows.GetActiveWindow();
++
++  // A tap: taken every loop (an atomic exchange), run unless it is the page already on screen (glassbar.poll).
++  const int tapped = s_glassBar.takeTap();
++  if (tapped >= 0 && tapped < static_cast<int>(s_glassBar.layout.size()) && tapped != s_glassBar.page)
++  {
++    const std::string tab = kGlassBarTabs[s_glassBar.layout[tapped]].id;
++    if (tab == "home" || tab == "movies" || tab == "tv")
++    {
++      // ios_tabs.tab_actions for home / movies / tv: the hubs are groups of Home picked by Portrait.Tab.
++      const int hub = tab == "home" ? 0 : (tab == "movies" ? 1 : 2);
++      KodiIOSPostBuiltin(hub == 0 ? "ClearProperty(Portrait.Tab,home)"
++                                  : std::string("SetProperty(Portrait.Tab,") +
++                                        (hub == 1 ? "movies" : "tv") + ",home)");
++      if (info.EvaluateBool("!Window.IsActive(home)", context))
++        KodiIOSPostBuiltin("ReplaceWindow(Home)");
++      KodiIOSPostBuiltin("SetFocus(" + std::to_string(4000 + 10000 * hub) + ")");
++    }
++    else if (tab == "live")
++      KodiIOSPostBuiltin("RunScript(service.kodi.ios.bootstrap,live)");
++    else if (tab == "sports")
++      KodiIOSPostBuiltin("RunScript(service.kodi.ios.bootstrap,sports)");
++    else
++      KodiIOSPostBuiltin(tab == "library" ? "ReplaceWindow(1103)" : "ReplaceWindow(1105)");
++  }
++
++  // Visibility: every 0.1 s, every 0.5 s during fullscreen video (the add-on checked every 0.5 s).
++  const auto now = std::chrono::steady_clock::now();
++  if (now < s_glassBar.next)
++    return;
++  const bool video = windows.IsWindowActive(WINDOW_FULLSCREEN_VIDEO);
++  s_glassBar.next = now + std::chrono::milliseconds(video ? 500 : 100);
++  const CGraphicContext& gfx = CServiceBroker::GetWinSystem()->GetGfxContext();
++  const bool fuse = g_SkinInfo && g_SkinInfo->ID() == "skin.arctic.fuse.3";
++  const bool portrait = fuse && gfx.GetHeight() > gfx.GetWidth();
++  // The tabs shown (glassbar.layout / ios_tabs.shown): Library always; Live only with a playlist (Portrait.HasLive);
++  // the others unless switched off in Settings > Tabs (Portrait.TabOff.<id>). Pushed to a framework with set_tabs.
++  if (fuse && s_glassBar.setTabs)
++  {
++    std::vector<int> layout;
++    std::string csv;
++    for (int i = 0; i < kGlassBarTabCount; ++i)
++    {
++      const std::string id = kGlassBarTabs[i].id;
++      const bool on = id == "library" ||
++                      ((id != "live" || info.EvaluateBool("Skin.HasSetting(Portrait.HasLive)", context)) &&
++                       !info.EvaluateBool("Skin.HasSetting(Portrait.TabOff." + id + ")", context)) &&
++                      (id != "sports" || (s_glassBar.knows && s_glassBar.knows("sports") > 0));
++      if (on)
++      {
++        layout.push_back(i);
++        csv += (csv.empty() ? "" : ",") + id;
++      }
++    }
++    if (layout.size() >= 2 && csv != s_glassBar.layoutCsv && s_glassBar.setTabs(csv.c_str()) > 0)
++    {
++      s_glassBar.layoutCsv = csv;
++      s_glassBar.layout = layout;
++      s_glassBar.page = -2; // positions changed: mark the page again
++    }
++  }
++  int page = -1;
++  if (portrait && !info.EvaluateBool("System.HasActiveModalDialog", context))
++  {
++    for (size_t pos = 0; pos < s_glassBar.layout.size(); ++pos)
++    {
++      const char* condition = kGlassBarTabs[s_glassBar.layout[pos]].page;
++      if (*condition && info.EvaluateBool(condition, context))
++      {
++        page = static_cast<int>(pos);
++        break;
++      }
++    }
++  }
++  // The skin hides its own bar on this flag (saved with the skin settings; set once if missing).
++  if (fuse && !s_glassBar.skinFlagChecked)
++  {
++    s_glassBar.skinFlagChecked = true;
++    if (!info.EvaluateBool("Skin.HasSetting(Portrait.NativeTabBar)", context))
++      KodiIOSPostBuiltin("Skin.SetBool(Portrait.NativeTabBar)");
++  }
++  if (page >= 0 && page != s_glassBar.page)
++    s_glassBar.select(page);
++  s_glassBar.page = page;
++  const bool show = page >= 0;
++  if (show != s_glassBar.shown)
++  {
++    s_glassBar.shown = show;
++    s_glassBar.show(show ? 1 : 0);
++    static bool logged = false;
++    if (show && !logged)
++    {
++      logged = true;
++      CLog::Log(LOGINFO, "Kodi iOS startup: native tab bar shown by Kodi (page {})", page);
++    }
++  }
++}
++} // namespace
++#endif
++
+ CApplication::CApplication(void)
+   :
+ #ifdef HAS_OPTICAL_DRIVE
+@@ -3231,6 +3433,11 @@
+   CServiceBroker::GetAppMessenger()->ProcessMessages();
+   if (m_bStop) return; //we're done, everything has been unloaded
+
++#if defined(TARGET_DARWIN_IOS)
++  // Kodi-iOS r22: the native tab bar follows the page from here, from the first loop after Home opens.
++  KodiIOSGlassBarTick();
++#endif
++
+   // do any processing that isn't needed on each run
+   if( m_slowTimer.GetElapsedMilliseconds() > 500 )
+   {
+diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/ApplicationSkinHandling.cpp
+index bf73f14..4a017af 100644
+--- a/xbmc/application/ApplicationSkinHandling.cpp
++++ b/xbmc/application/ApplicationSkinHandling.cpp
+@@ -45,6 +45,8 @@
+ #include "utils/log.h"
+ #include "video/dialogs/GUIDialogFullScreenInfo.h"
+
++#include <set>
++
+ using namespace KODI::MESSAGING;
+
+ CApplicationSkinHandling::CApplicationSkinHandling(IMsgTargetCallback* msgCb,
+@@ -259,6 +261,10 @@ bool CApplicationSkinHandling::LoadCustomWindows()
+   // Start from wherever home.xml is
+   std::vector<std::string> vecSkinPath;
+   g_SkinInfo->GetSkinPaths(vecSkinPath);
++  // Kodi-iOS r15: the portrait folder comes first and holds a copy of most Custom_*.xml windows; the same file in
++  // 1080i was then parsed in full only to be refused ("id already in use", 40 errors and parses at every start).
++  // A file name already loaded from an earlier folder is skipped before it is read.
++  std::set<std::string> loadedFiles;
+
+   for (const auto& skinPath : vecSkinPath)
+   {
+@@ -275,6 +281,10 @@ bool CApplicationSkinHandling::LoadCustomWindows()
+         std::string skinFile = URIUtils::GetFileName(item->GetPath());
+         if (StringUtils::StartsWithNoCase(skinFile, "custom"))
+         {
++          std::string fileKey = skinFile;
++          StringUtils::ToLower(fileKey);
++          if (loadedFiles.count(fileKey))
++            continue;
+           CXBMCTinyXML xmlDoc;
+           if (!xmlDoc.LoadFile(item->GetPath()))
+           {
+@@ -323,6 +333,7 @@ bool CApplicationSkinHandling::LoadCustomWindows()
+                       skinFile);
+             continue;
+           }
++          loadedFiles.insert(fileKey);
+
+           CGUIWindow* pWindow = nullptr;
+           bool hasVisibleCondition = false;
+diff --git a/xbmc/dialogs/GUIDialogKaiToast.cpp b/xbmc/dialogs/GUIDialogKaiToast.cpp
+index 2f8ca00..af8137b 100644
+--- a/xbmc/dialogs/GUIDialogKaiToast.cpp
++++ b/xbmc/dialogs/GUIDialogKaiToast.cpp
+@@ -9,17 +9,67 @@
+ #include "GUIDialogKaiToast.h"
+
+ #include "ServiceBroker.h"
++#include "filesystem/SpecialProtocol.h"
+ #include "guilib/GUIFadeLabelControl.h"
+ #include "guilib/GUIMessage.h"
+ #include "peripherals/Peripherals.h"
++#include "utils/JSONVariantWriter.h"
+ #include "utils/TimeUtils.h"
++#include "utils/Variant.h"
+
++#include <ctime>
++#include <fstream>
+ #include <mutex>
+
++#include <sys/stat.h>
++
+ #define POPUP_ICON                400
+ #define POPUP_CAPTION_TEXT        401
+ #define POPUP_NOTIFICATION_BUTTON 402
+
++namespace
++{
++// iOS portrait build: pop-ups are never shown. Each one is appended as a JSON line to toasts.jsonl in the
++// bootstrap service's data folder (created here on a first start, before the service runs), and the service
++// moves them into the app's notification center (the bell). Returns false only if the pop-up could not be
++// recorded, so a message is never lost silently.
++bool KeepForBell(CGUIDialogKaiToast::eMessageType type,
++                 const std::string& image,
++                 const std::string& caption,
++                 const std::string& description)
++{
++  const std::string data = CSpecialProtocol::TranslatePath("special://profile/addon_data/");
++  if (data.empty())
++    return false;
++  const std::string dir = data + "service.kodi.ios.bootstrap/";
++  mkdir(data.c_str(), 0755); // already there on every start but the first: EEXIST is fine
++  mkdir(dir.c_str(), 0755);
++  struct stat info;
++  if (stat(dir.c_str(), &info) != 0 || !S_ISDIR(info.st_mode))
++    return false;
++
++  CVariant entry(CVariant::VariantTypeObject);
++  entry["time"] = static_cast<int64_t>(std::time(nullptr));
++  entry["type"] = type == CGUIDialogKaiToast::Error     ? "error"
++                  : type == CGUIDialogKaiToast::Warning ? "warning"
++                  : type == CGUIDialogKaiToast::Info    ? "info"
++                                                        : "default";
++  entry["image"] = image;
++  entry["caption"] = caption;
++  entry["description"] = description;
++  std::string line;
++  if (!CJSONVariantWriter::Write(entry, line, true))
++    return false;
++
++  std::ofstream out(dir + "toasts.jsonl", std::ios::out | std::ios::app | std::ios::binary);
++  if (!out)
++    return false;
++  out << line << '\n';
++  out.flush();
++  return static_cast<bool>(out);
++}
++} // namespace
++
+ CGUIDialogKaiToast::TOASTQUEUE CGUIDialogKaiToast::m_notifications;
+ CCriticalSection CGUIDialogKaiToast::m_critical;
+
+@@ -81,6 +131,9 @@ void CGUIDialogKaiToast::AddToQueue(const std::string& aImageFile, const eMessag
+       return; // avoid duplicates in a row.
+   }
+
++  if (KeepForBell(eType, aImageFile, aCaption, aDescription))
++    return;
++
+   Notification toast;
+   toast.eType = eType;
+   toast.imagefile = aImageFile;
+diff --git a/xbmc/guilib/GUIBaseContainer.cpp b/xbmc/guilib/GUIBaseContainer.cpp
+--- a/xbmc/guilib/GUIBaseContainer.cpp
++++ b/xbmc/guilib/GUIBaseContainer.cpp
+@@ -8,7 +8,10 @@
+ 
+ #include "GUIBaseContainer.h"
+ 
++#include <cmath>
++
+ #include "FileItem.h"
++#include "GUIControlGroupList.h"
+ #include "GUIInfoManager.h"
+ #include "GUIListItemLayout.h"
+ #include "GUIMessage.h"
+@@ -773,7 +776,80 @@ bool CGUIBaseContainer::OnMouseOver(const CPoint &point)
+   // select the item under the pointer
+   if (!m_waitForScrollEnd)
+     SelectItemFromPoint(point - CPoint(m_posX, m_posY));
+-  return CGUIControl::OnMouseOver(point);
++  m_portraitTouchFocus = PortraitScroller() != nullptr;
++  const bool handled = CGUIControl::OnMouseOver(point);
++  m_portraitTouchFocus = false;
++  return handled;
++}
++
++bool CGUIBaseContainer::GestureAcross(float offsetX, float offsetY) const
++{
++  // Kodi-iOS: whether a movement runs more across this list's direction than along it.
++  return (m_orientation == HORIZONTAL) ? std::abs(offsetY) > std::abs(offsetX)
++                                       : std::abs(offsetX) > std::abs(offsetY);
++}
++
++CGUIControl* CGUIBaseContainer::CrossScroller() const
++{
++  // Kodi-iOS: the nearest group list above this list that scrolls the other way, if any.
++  for (CGUIControl* parent = GetParentControl(); parent; parent = parent->GetParentControl())
++  {
++    if (parent->GetControlType() == GUICONTROL_GROUPLIST &&
++        static_cast<CGUIControlGroupList*>(parent)->GetOrientation() != m_orientation)
++      return parent;
++  }
++  return nullptr;
++}
++
++CGUIControlGroupList* CGUIBaseContainer::PortraitScroller() const
++{
++  if (GetParentID() != 10025 || m_orientation != VERTICAL || (GetID() != 52 && GetID() != 60))
++    return nullptr;
++  for (CGUIControl* parent = GetParentControl(); parent; parent = parent->GetParentControl())
++  {
++    if (parent->GetControlType() == GUICONTROL_GROUPLIST && parent->GetID() == 9900)
++      return static_cast<CGUIControlGroupList*>(parent);
++  }
++  return nullptr;
++}
++
++float CGUIBaseContainer::PortraitContentHeight() const
++{
++  return m_layout ? m_items.size() * m_layout->Size(VERTICAL) : 0.0f;
++}
++
++bool CGUIBaseContainer::HitTest(const CPoint& point) const
++{
++  // Kodi-iOS r39: the episode lists of the show page are far taller than their rows (the page sizes them to the rows), and the
++  // page's lists after them (Starring, Crew, More Like This) lay under that tall area, so swipes and taps there went to the
++  // episode list. Only the part holding rows answers.
++  if (PortraitScroller())
++    return CRect(m_hitRect.x1, m_hitRect.y1, m_hitRect.x2,
++                 m_hitRect.y1 + std::min(m_hitRect.Height(), PortraitContentHeight()))
++        .PtInRect(point);
++  return CGUIControl::HitTest(point);
++}
++
++float CGUIBaseContainer::PortraitScroll(float distance)
++{
++  if (!m_layout || m_items.empty())
++    return 0.0f;
++  const float size = m_layout->Size(VERTICAL);
++  if (size <= 0.0f)
++    return 0.0f;
++  int minimum = 0, maximum = 0;
++  GetOffsetRange(minimum, maximum);
++  const float before = m_scroller.GetValue();
++  const int selected = CorrectOffset(GetOffset(), GetCursor());
++  m_scroller.SetValue(std::max(0.0f, std::min(before + distance, std::max(0, maximum) * size)));
++  SetOffset(static_cast<int>(std::floor(m_scroller.GetValue() / size)));
++  ValidateOffset();
++  // Preserve selection without emitting focus messages that would jump the page to the episode viewport.
++  CGUIBaseContainer::SetCursor(selected - CorrectOffset(GetOffset(), 0));
++  m_lastScrollStartTimer.Stop();
++  m_scrollTimer.Start();
++  SetInvalid();
++  return m_scroller.GetValue() - before;
+ }
+ 
+ EVENT_RESULT CGUIBaseContainer::OnMouseEvent(const CPoint& point, const MOUSE::CMouseEvent& event)
+@@ -810,13 +886,39 @@ EVENT_RESULT CGUIBaseContainer::OnMouseEvent(const CPoint& point, const MOUSE::C
+   }
+   else if (event.m_id == ACTION_GESTURE_BEGIN)
+   { // grab exclusive access
++    // Kodi-iOS r20: the iPhone sends the finger's whole movement so far with the start of a drag. A drag across
++    // this list's direction (up or down over a row of posters) is left to the page list around it, found through
++    // any plain groups in between (the hero's list sits in one), so the page follows the finger.
++    m_gestureDecided = event.m_offsetX != 0.0f || event.m_offsetY != 0.0f;
++    if (m_gestureDecided && GestureAcross(event.m_offsetX, event.m_offsetY) && CrossScroller())
++      return EVENT_RESULT_UNHANDLED;
+     m_gestureActive = true;
+     CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, GetID(), GetParentID());
+     SendWindowMessage(msg);
+     return EVENT_RESULT_HANDLED;
+   }
+   else if (event.m_id == ACTION_GESTURE_PAN)
+-  { // do the drag and validate our offset (corrects for end of scroll)
++  {
++    // Kodi-iOS: the entire TV page consumes this delta once, even when the finger starts on an episode.
++    if (CGUIControlGroupList* page = PortraitScroller())
++    {
++      const float consumed = page->ScrollPortrait(-event.m_offsetY);
++      return (m_waitForScrollEnd && std::abs(consumed) < 0.001f) ? EVENT_RESULT_UNHANDLED : EVENT_RESULT_HANDLED;
++    }
++    // Kodi-iOS: a list inside a scrolling group list (a row of posters on a page) hands a drag that starts across
++    // its own direction to the page, which then takes the gesture (and its momentum) instead of the row.
++    if (!m_gestureDecided)
++    {
++      m_gestureDecided = true;
++      CGUIControl* parent = CrossScroller();
++      if (GestureAcross(event.m_offsetX, event.m_offsetY) && !m_waitForScrollEnd && parent)
++      {
++        m_gestureActive = false;
++        parent->OnMouseEvent(point, KODI::MOUSE::CMouseEvent(ACTION_GESTURE_BEGIN));
++        return parent->OnMouseEvent(point, event);
++      }
++    }
++    // do the drag and validate our offset (corrects for end of scroll)
+     m_scroller.SetValue(m_scroller.GetValue() - ((m_orientation == HORIZONTAL) ? event.m_offsetX : event.m_offsetY));
+     float size = (m_layout) ? m_layout->Size(m_orientation) : 10.0f;
+     int offset = MathUtils::round_int(static_cast<double>(m_scroller.GetValue() / size));
+@@ -847,6 +949,13 @@ EVENT_RESULT CGUIBaseContainer::OnMouseEvent(const CPoint& point, const MOUSE::C
+     CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, 0, GetParentID());
+     SendWindowMessage(msg);
+     m_scrollTimer.Stop();
++    if (PortraitScroller())
++    {
++      // Keep the exact combined page position; snapping an episode would move the header independently.
++      m_waitForScrollEnd = false;
++      m_gestureActive = false;
++      return EVENT_RESULT_HANDLED;
++    }
+     // and compute the nearest offset from this and scroll there
+     float size = (m_layout) ? m_layout->Size(m_orientation) : 10.0f;
+     float offset = m_scroller.GetValue() / size;
+diff --git a/xbmc/guilib/GUIBaseContainer.h b/xbmc/guilib/GUIBaseContainer.h
+--- a/xbmc/guilib/GUIBaseContainer.h
++++ b/xbmc/guilib/GUIBaseContainer.h
+@@ -30,6 +30,7 @@
+ class IListProvider;
+ class TiXmlNode;
+ class CGUIListItemLayout;
++class CGUIControlGroupList;
+ 
+ class CGUIBaseContainer : public IGUIContainer
+ {
+@@ -44,6 +45,12 @@ public:
+   void OnLeft() override;
+   void OnRight() override;
+   bool OnMouseOver(const CPoint &point) override;
++  // Kodi-iOS: shared scrolling only for the portrait TV page, whose episode viewport remains virtualized.
++  bool PortraitTouchFocus() const { return m_portraitTouchFocus; }
++  float PortraitContentHeight() const;
++  bool HitTest(const CPoint& point) const override; // Kodi-iOS r39: an episode list answers touches only over its own rows
++  float PortraitScroll(float distance);
++
+   bool CanFocus() const override;
+   bool OnMessage(CGUIMessage& message) override;
+   void SetFocus(bool bOnOff) override;
+@@ -234,6 +241,11 @@ private:
+   static const int letter_match_timeout = 1000;
+ 
+   bool m_gestureActive = false;
++  bool m_portraitTouchFocus = false; // Kodi-iOS: suppress focus scrolling only while touch focus is dispatched
++  bool m_gestureDecided = false; // Kodi-iOS: whether this drag is ours or the page's
++  CGUIControlGroupList* PortraitScroller() const; // Kodi-iOS
++  bool GestureAcross(float offsetX, float offsetY) const; // Kodi-iOS
++  CGUIControl* CrossScroller() const; // Kodi-iOS
+ 
+   // early inertial scroll cancellation
+   bool m_waitForScrollEnd = false;
+diff --git a/xbmc/guilib/GUIControlGroupList.cpp b/xbmc/guilib/GUIControlGroupList.cpp
+--- a/xbmc/guilib/GUIControlGroupList.cpp
++++ b/xbmc/guilib/GUIControlGroupList.cpp
+@@ -8,7 +8,10 @@
+ 
+ #include "GUIControlGroupList.h"
+ 
++#include <cmath>
++
+ #include "GUIAction.h"
++#include "GUIBaseContainer.h"
+ #include "GUIControlProfiler.h"
+ #include "GUIFont.h" // for XBFONT_* definitions
+ #include "GUIMessage.h"
+@@ -79,7 +82,15 @@
+       CServiceBroker::GetWinSystem()->GetGfxContext().SetOrigin(m_posX, m_posY + pos - m_scroller.GetValue());
+     else
+       CServiceBroker::GetWinSystem()->GetGfxContext().SetOrigin(m_posX + pos - m_scroller.GetValue(), m_posY);
+-    control->DoProcess(currentTime, dirtyregions);
++    // Kodi-iOS: a page built as one long group list processed every child on every frame (the hubs' rows are lists, which
++    // process only what is on screen), so long pages scrolled at a fraction of the hubs' frame rate. A visible child more
++    // than a screen away from the visible part is skipped (unless it has focus); it is processed again as it comes near.
++    const float scrollPos = m_scroller.GetValue();
++    const float span = Size();
++    const bool far = control->IsVisible() && !control->HasFocus() &&
++                     (pos + Size(control) < scrollPos - span || pos > scrollPos + 2 * span);
++    if (!far)
++      control->DoProcess(currentTime, dirtyregions);
+ 
+     if (control->IsVisible())
+     {
+@@ -177,6 +188,19 @@
+           continue;
+         if (control->GetControl(message.GetControlId()))
+         {
++          // A touch on an already-visible episode must not hide the whole header as a focus side effect. The same when Kodi
++          // itself gives the episodes the focus (the page opens, a season was tapped, a film is over): a season's own page
++          // opened at the end of its episodes (ISSUE-400). Only an arrow key that moves there takes the page to the first one.
++          const bool episodes = IsPortraitShowPage() && control->GetControlType() == GUICONTAINER_LIST &&
++                                (control->GetID() == 52 || control->GetID() == 60);
++          if (episodes && (!m_portraitKeyMove ||
++                           static_cast<CGUIBaseContainer*>(control)->PortraitTouchFocus()))
++            break;
++          if (episodes)
++          {
++            ScrollTo(std::max(0.0f, std::min(offset, m_totalSize - Size())));
++            break;
++          }
+           // find out whether this is the first or last control
+           if (control == GetFirstFocusableControl())
+             ScrollTo(0);
+@@ -371,6 +395,9 @@
+ 
+ float CGUIControlGroupList::Size(const CGUIControl *control) const
+ {
++  if (IsPortraitShowPage() && control->GetControlType() == GUICONTAINER_LIST &&
++      (control->GetID() == 52 || control->GetID() == 60))
++    return control->GetYPosition() + std::min(control->GetHeight(), static_cast<const CGUIBaseContainer*>(control)->PortraitContentHeight());
+   return (m_orientation == VERTICAL) ? control->GetYPosition() + control->GetHeight() : control->GetXPosition() + control->GetWidth();
+ }
+ 
+@@ -404,12 +431,17 @@
+   {
+     float pos = 0;
+     float alignOffset = GetAlignOffset();
++    // Kodi-iOS: on a touch screen a row that is only partly scrolled into view must still take
++    // taps, as long as the tap lands inside this list's own (visible) area.
++    const bool insideList = CRect(m_posX, m_posY, m_posX + m_width, m_posY + m_height).PtInRect(childPoint);
++    const float scroll = m_scroller.GetValue();
+     for (ciControls i = m_children.begin(); i != m_children.end(); ++i)
+     {
+       CGUIControl *child = *i;
+       if (child->IsVisible())
+       {
+-        if (IsControlOnScreen(pos, child))
++        if (IsControlOnScreen(pos, child) ||
++            (insideList && pos + Size(child) > scroll && pos < scroll + Size()))
+         { // we're on screen
+           float offsetX = m_orientation == VERTICAL ? m_posX : m_posX + alignOffset + pos - m_scroller.GetValue();
+           float offsetY = m_orientation == VERTICAL ? m_posY + alignOffset + pos - m_scroller.GetValue() : m_posY;
+@@ -543,6 +575,41 @@
+   return 0.0f;
+ }
+ 
++bool CGUIControlGroupList::IsPortraitShowPage() const
++{
++  return GetParentID() == 10025 && GetID() == 9900 && m_orientation == VERTICAL;
++}
++
++float CGUIControlGroupList::ScrollPortrait(float distance)
++{
++  if (!IsPortraitShowPage())
++    return 0.0f;
++  ValidateOffset();
++  CGUIBaseContainer* episodes = nullptr;
++  for (CGUIControl* control : m_children)
++  {
++    if (control->IsVisible() && control->GetControlType() == GUICONTAINER_LIST &&
++        (control->GetID() == 52 || control->GetID() == 60))
++    {
++      episodes = static_cast<CGUIBaseContainer*>(control);
++      break;
++    }
++  }
++  const float before = m_scroller.GetValue();
++  float remaining = distance;
++  // Moving back first rewinds episodes, then restores the header, all in the same finger movement.
++  if (remaining < 0.0f && episodes)
++    remaining -= episodes->PortraitScroll(remaining);
++  const float limit = std::max(0.0f, m_totalSize - Size());
++  m_scroller.SetValue(std::max(0.0f, std::min(before + remaining, limit)));
++  const float moved = m_scroller.GetValue() - before;
++  remaining -= moved;
++  if (remaining > 0.0f && episodes)
++    remaining -= episodes->PortraitScroll(remaining);
++  SetInvalid();
++  return distance - remaining;
++}
++
+ EVENT_RESULT CGUIControlGroupList::OnMouseEvent(const CPoint& point,
+                                                 const MOUSE::CMouseEvent& event)
+ {
+@@ -568,8 +635,26 @@
+       offset = nextOffset;
+     }
+   }
++  else if (event.m_id == ACTION_GESTURE_NOTIFY)
++  { // Kodi-iOS: take inertial scrolling like lists do, so a flicked page keeps gliding after the finger lifts
++    // (without this answer Kodi skipped the momentum and a page stopped dead).
++    return (m_orientation == HORIZONTAL) ? EVENT_RESULT_PAN_HORIZONTAL : EVENT_RESULT_PAN_VERTICAL;
++  }
+   else if (event.m_id == ACTION_GESTURE_BEGIN)
+   { // grab exclusive access
++    // Kodi-iOS r20: like lists (GUIBaseContainer.cpp), a drag across this group list's direction is left to an
++    // enclosing group list that scrolls that way.
++    const bool across = (m_orientation == HORIZONTAL) ? std::abs(event.m_offsetY) > std::abs(event.m_offsetX)
++                                                      : std::abs(event.m_offsetX) > std::abs(event.m_offsetY);
++    if (across)
++    {
++      for (CGUIControl* parent = GetParentControl(); parent; parent = parent->GetParentControl())
++      {
++        if (parent->GetControlType() == GUICONTROL_GROUPLIST &&
++            static_cast<CGUIControlGroupList*>(parent)->GetOrientation() != m_orientation)
++          return EVENT_RESULT_UNHANDLED;
++      }
++    }
+     CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, GetID(), GetParentID());
+     SendWindowMessage(msg);
+     return EVENT_RESULT_HANDLED;
+@@ -582,6 +667,8 @@
+   }
+   else if (event.m_id == ACTION_GESTURE_PAN)
+   { // do the drag and validate our offset (corrects for end of scroll)
++    if (IsPortraitShowPage())
++      return std::abs(ScrollPortrait(-event.m_offsetY)) < 0.001f ? EVENT_RESULT_UNHANDLED : EVENT_RESULT_HANDLED;
+     m_scroller.SetValue(CLAMP(m_scroller.GetValue() - ((m_orientation == HORIZONTAL) ? event.m_offsetX : event.m_offsetY), 0, m_totalSize - Size()));
+     SetInvalid();
+     return EVENT_RESULT_HANDLED;
+diff --git a/xbmc/guilib/GUIFontManager.cpp b/xbmc/guilib/GUIFontManager.cpp
+index f5c0732..2d7257c 100644
+--- a/xbmc/guilib/GUIFontManager.cpp
++++ b/xbmc/guilib/GUIFontManager.cpp
+@@ -264,6 +264,21 @@ bool GUIFontManager::OnMessage(CGUIMessage& message)
+   { // we need to reload our fonts
+     if (m_canReload)
+     {
++      // Kodi-iOS r8: the phone turns between portrait and landscape without reloading the skin, and the windows
++      // on screen then come from the other layout folder. Scale the fonts from that folder's resolution too
++      // (fonts kept on the portrait one came out stretched and small over landscape video).
++      if (g_SkinInfo && !m_vecFontInfo.empty())
++      {
++        RESOLUTION_INFO folderRes;
++        g_SkinInfo->GetSkinPath("Font.xml", &folderRes);
++        if (folderRes.strMode != m_skinResolution.strMode)
++        {
++          CLog::Log(LOGINFO, "Fonts follow the {} layout", folderRes.strMode);
++          m_skinResolution = folderRes;
++          for (auto& info : m_vecFontInfo)
++            info.sourceRes = folderRes;
++        }
++      }
+       ReloadTTFFonts();
+       // no need to send a resize message, as this message will do the rounds
+       return true;
+diff --git a/xbmc/guilib/GUIWindow.cpp b/xbmc/guilib/GUIWindow.cpp
+index ebb133d..3b4836d 100644
+--- a/xbmc/guilib/GUIWindow.cpp
++++ b/xbmc/guilib/GUIWindow.cpp
+@@ -12,6 +12,7 @@
+ #include "GUIComponent.h"
+ #include "GUIControlFactory.h"
+ #include "GUIControlGroup.h"
++#include "GUIControlGroupList.h"
+ #include "GUIControlProfiler.h"
+ #include "GUIInfoManager.h"
+ #include "GUIWindowManager.h"
+@@ -499,9 +500,20 @@ EVENT_RESULT CGUIWindow::OnMouseAction(const CAction &action)
+   CPoint mousePoint(action.GetAmount(0), action.GetAmount(1));
+   CServiceBroker::GetWinSystem()->GetGfxContext().InvertFinalCoords(mousePoint.x, mousePoint.y);
+ 
++  // Kodi-iOS: a touch pan's distance arrives in screen pixels like its position; convert it the same way, or
++  // lists move further than the finger (25% on an iPhone in portrait, where the skin is smaller than the screen).
++  float offsetX = action.GetAmount(2);
++  float offsetY = action.GetAmount(3);
++  if (action.GetID() == ACTION_GESTURE_PAN)
++  {
++    CPoint moved(action.GetAmount(0) + offsetX, action.GetAmount(1) + offsetY);
++    CServiceBroker::GetWinSystem()->GetGfxContext().InvertFinalCoords(moved.x, moved.y);
++    offsetX = moved.x - mousePoint.x;
++    offsetY = moved.y - mousePoint.y;
++  }
++
+   // create the mouse event
+-  MOUSE::CMouseEvent event(action.GetID(), action.GetHoldTime(), action.GetAmount(2),
+-                           action.GetAmount(3));
++  MOUSE::CMouseEvent event(action.GetID(), action.GetHoldTime(), offsetX, offsetY);
+   if (m_exclusiveMouseControl)
+   {
+     CGUIControl *child = GetControl(m_exclusiveMouseControl);
+@@ -514,7 +526,15 @@ EVENT_RESULT CGUIWindow::OnMouseAction(const CAction &action)
+ 
+   UnfocusFromPoint(mousePoint);
+ 
+-  return SendMouseEvent(mousePoint, event);
++  const EVENT_RESULT result = SendMouseEvent(mousePoint, event);
++  // Kodi-iOS r17: the owner reports the video controls' buttons "not working well". Log every tap (click) with the
++  // skin coordinates it became, the layout size this window was loaded with and the control that took it, so a
++  // log shows whether a tap on play/pause lands on play/pause.
++  if (action.GetID() == ACTION_MOUSE_LEFT_CLICK)
++    CLog::Log(LOGINFO, "Click at {:.0f} x {:.0f} in {} ({} x {} layout): control {} {}", mousePoint.x, mousePoint.y,
++              GetProperty("xmlfile").asString(), m_coordsRes.iWidth, m_coordsRes.iHeight, GetFocusedControlID(),
++              result == EVENT_RESULT_UNHANDLED ? "(not handled)" : "(handled)");
++  return result;
+ }
+ 
+ EVENT_RESULT CGUIWindow::OnMouseEvent(const CPoint& point, const MOUSE::CMouseEvent& event)
+@@ -591,7 +611,30 @@ bool CGUIWindow::OnMessage(CGUIMessage& message)
+   case GUI_MSG_WINDOW_INIT:
+     {
+       CLog::Log(LOGDEBUG, "------ Window Init ({}) ------", GetProperty("xmlfile").asString());
+-      if (m_dynamicResourceAlloc || !m_bAllocated) AllocResources(false);
++      // Kodi-iOS r8: the phone turns between portrait (menus) and landscape (video), and Kodi picks a window's
++      // layout folder when it loads the window. A dialog loaded for the other orientation (a select list first
++      // opened from a menu, then from the player) is loaded again from the folder for this one, instead of the
++      // whole skin being reloaded at every turn.
++      bool otherOrientation = false;
++      if (IsDialog() && m_windowLoaded && g_SkinInfo)
++      {
++        const std::string xmlFile = GetProperty("xmlfile").asString();
++        if (!xmlFile.empty() && xmlFile.find('/') == std::string::npos &&
++            xmlFile.find('\\') == std::string::npos)
++        {
++          RESOLUTION_INFO wanted;
++          g_SkinInfo->GetSkinPath(xmlFile, &wanted);
++          // r12: the folder alone is not enough: 1080i has a 16:9 (1920) and a 19.5:9 (2340) layout, and a
++          // dialog first loaded upright (where 1080i falls back to its 16:9 default) kept 1920 in landscape.
++          otherOrientation = wanted.strMode != m_coordsRes.strMode || wanted.iWidth != m_coordsRes.iWidth ||
++                             wanted.iHeight != m_coordsRes.iHeight;
++          if (otherOrientation)
++            CLog::Log(LOGINFO, "Reloading {} for the {} layout ({} x {})", xmlFile, wanted.strMode,
++                      wanted.iWidth, wanted.iHeight);
++        }
++      }
++      if (otherOrientation || m_dynamicResourceAlloc || !m_bAllocated)
++        AllocResources(otherOrientation);
+       OnInitWindow();
+       return true;
+     }
+@@ -682,8 +725,17 @@ bool CGUIWindow::OnMessage(CGUIMessage& message)
+     break;
+   case GUI_MSG_GESTURE_NOTIFY:
+     {
++      // Kodi-iOS r35: the window manager hands this message to the topmost modal dialog, then to every modeless
++      // dialog, then (the sender id is 0) to the window under them, and each one replaced the answer the one before
++      // had stored. A page that is a modal dialog said "scroll with inertia", and the window under it, asked last
++      // with the flick's speed read as a screen position, overwrote that with "unhandled": the flick stopped dead.
++      // An answer that accepts inertia now stays; only an "unhandled" one is replaced (and freed).
++      int* answered = static_cast<int*>(message.GetPointer());
++      if (answered && *answered != EVENT_RESULT_UNHANDLED)
++        return true;
+       CAction action(ACTION_GESTURE_NOTIFY, 0, static_cast<float>(message.GetParam1()), static_cast<float>(message.GetParam2()), 0, 0);
+       EVENT_RESULT result = OnMouseAction(action);
++      delete answered;
+       auto res = new int(result);
+       message.SetPointer(static_cast<void*>(res));
+       return result != EVENT_RESULT_UNHANDLED;
+@@ -981,7 +1033,9 @@ bool CGUIWindow::OnMove(int fromControl, int moveAction)
+   if (!control)
+     return false;   // no control to focus
+   // if we get here we have our new control so focus it (and unfocus the current control)
++  CGUIControlGroupList::m_portraitKeyMove = true; // Kodi-iOS: the show page follows an arrow key, nothing else
+   SET_CONTROL_FOCUS(nextControl, 0);
++  CGUIControlGroupList::m_portraitKeyMove = false;
+   return true;
+ }
+ 
+diff --git a/xbmc/input/touch/generic/GenericTouchActionHandler.cpp b/xbmc/input/touch/generic/GenericTouchActionHandler.cpp
+index 265f2a1..cbd808a 100644
+--- a/xbmc/input/touch/generic/GenericTouchActionHandler.cpp
++++ b/xbmc/input/touch/generic/GenericTouchActionHandler.cpp
+@@ -85,6 +85,13 @@ bool CGenericTouchActionHandler::OnTouchGestureStart(float x, float y)
+   return true;
+ }
+
++bool CGenericTouchActionHandler::OnTouchGestureStart(float x, float y, float movedX, float movedY)
++{
++  sendEvent(ACTION_GESTURE_BEGIN, x, y, movedX, movedY);
++
++  return true;
++}
++
+ bool CGenericTouchActionHandler::OnTouchGesturePan(
+     float x, float y, float offsetX, float offsetY, float velocityX, float velocityY)
+ {
+diff --git a/xbmc/input/touch/generic/GenericTouchActionHandler.h b/xbmc/input/touch/generic/GenericTouchActionHandler.h
+index 5cdd404..6dd72ae 100644
+--- a/xbmc/input/touch/generic/GenericTouchActionHandler.h
++++ b/xbmc/input/touch/generic/GenericTouchActionHandler.h
+@@ -46,6 +46,11 @@ public:
+   bool OnMultiTouchUp(float x, float y, int32_t pointer) override;
+
+   bool OnTouchGestureStart(float x, float y) override;
++  /*!
++   * \brief Kodi-iOS: start of a drag with the finger's movement so far (offsets of ACTION_GESTURE_BEGIN), so
++   * lists can tell a drag along them from one across them before the first pan step.
++   */
++  bool OnTouchGestureStart(float x, float y, float movedX, float movedY);
+   bool OnTouchGesturePan(
+       float x, float y, float offsetX, float offsetY, float velocityX, float velocityY) override;
+   bool OnTouchGestureEnd(
+diff --git a/xbmc/platform/darwin/ios-common/AnnounceReceiver.mm b/xbmc/platform/darwin/ios-common/AnnounceReceiver.mm
+index 0d88d1d..9c268d8 100644
+--- a/xbmc/platform/darwin/ios-common/AnnounceReceiver.mm
++++ b/xbmc/platform/darwin/ios-common/AnnounceReceiver.mm
+@@ -13,6 +13,8 @@
+ #include "ServiceBroker.h"
+ #include "TextureCache.h"
+ #include "application/Application.h"
++#include "application/ApplicationComponents.h"
++#include "application/ApplicationPlayer.h"
+ #include "filesystem/SpecialProtocol.h"
+ #include "music/MusicDatabase.h"
+ #include "music/tags/MusicInfoTag.h"
+@@ -89,6 +91,23 @@ void AnnounceBridge(ANNOUNCEMENT::AnnouncementFlag flag,
+   CVariant nonConstData = data;
+   const std::string& msg(message);
+
++#if defined(TARGET_DARWIN_IOS)
++  // Kodi-iOS r11: fullscreen video is landscape, the menus portrait. The video stream is often not open yet
++  // at OnPlay (web streams), so OnAVStart decides; OnStop returns to portrait. r38 (ISSUE-618): only OnAVStart turns
++  // the phone. OnPlay and OnResume come first for a placeholder item (a resolver's "getting ready" clip), which turned the
++  // phone landscape for a second before the real video opened.
++  if (msg == "OnAVStart")
++  {
++    const auto appPlayer = CServiceBroker::GetAppComponents().GetComponent<CApplicationPlayer>();
++    if (appPlayer && appPlayer->IsPlayingVideo())
++      [g_xbmcController setVideoLandscape:YES];
++    else
++      [g_xbmcController setVideoLandscape:NO];
++  }
++  else if (msg == "OnStop")
++    [g_xbmcController setVideoLandscape:NO];
++#endif
++
+   // handle data which only has a database id and not the metadata inside
+   if (msg == "OnPlay" || msg == "OnResume")
+   {
+diff --git a/xbmc/platform/darwin/ios/IOSEAGLView.h b/xbmc/platform/darwin/ios/IOSEAGLView.h
+index 5a27416..43dfd46 100644
+--- a/xbmc/platform/darwin/ios/IOSEAGLView.h
++++ b/xbmc/platform/darwin/ios/IOSEAGLView.h
+@@ -53,5 +53,7 @@
+ - (void) setFramebuffer;
+ - (bool) presentFramebuffer;
+ - (void) setScreen:(UIScreen *)screen withFrameBufferResize:(BOOL)resize;
++// Kodi-iOS r15: rebuild the framebuffer for the view's current size on the calling thread (Kodi's render thread).
++- (void) recreateFramebuffer;
+ - (CGFloat) getScreenScale:(UIScreen *)screen;
+ @end
+diff --git a/xbmc/platform/darwin/ios/IOSEAGLView.mm b/xbmc/platform/darwin/ios/IOSEAGLView.mm
+index 56ecaa5..20a7014 100644
+--- a/xbmc/platform/darwin/ios/IOSEAGLView.mm
++++ b/xbmc/platform/darwin/ios/IOSEAGLView.mm
+@@ -60,7 +60,9 @@
+ //--------------------------------------------------------------
+ - (void) resizeFrameBuffer
+ {
+-  auto frame = currentScreen.bounds;
++  // Kodi-iOS: the view's own size, not the screen's; during a rotation the two can differ for a moment and the
++  // framebuffer then kept the old orientation's size.
++  auto frame = self.bounds;
+   CAEAGLLayer *eaglLayer = (CAEAGLLayer *)[self layer];
+   //allow a maximum framebuffer size of 1080p
+   //needed for tvout on iPad3/4 and iphone4/5 and maybe AppleTV3
+@@ -77,6 +79,17 @@
+   }
+ }
+
++// Kodi-iOS r15: the portrait build rebuilds the framebuffer after every rotation. Doing it in layoutSubviews
++// (UIKit's main thread) made the main thread take Kodi's EAGL context while Kodi's render thread was drawing
++// with it, and the GL driver crashed in the next draw (owner's crash reports: glDrawArrays from
++// CLinuxRendererGLES::DrawBlackBars). The rotation code now calls this on Kodi's render thread instead.
++- (void)recreateFramebuffer
++{
++  [self deleteFramebuffer];
++  [self createFramebuffer];
++  [self setFramebuffer];
++}
++
+ - (void)layoutSubviews
+ {
+   if(framebufferResizeRequested)
+@@ -244,15 +257,10 @@
+
+     glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer);
+
+-    if(framebufferHeight > framebufferWidth) {
+-      glViewport(0, 0, framebufferHeight, framebufferWidth);
+-      glScissor(0, 0, framebufferHeight, framebufferWidth);
+-    }
+-    else
+-    {
+-      glViewport(0, 0, framebufferWidth, framebufferHeight);
+-      glScissor(0, 0, framebufferWidth, framebufferHeight);
+-    }
++    // Kodi-iOS r11: the GUI runs in portrait, so a framebuffer taller than wide is real and must not be
++    // drawn as a sideways landscape viewport (upstream swapped the sides for its landscape-only app).
++    glViewport(0, 0, framebufferWidth, framebufferHeight);
++    glScissor(0, 0, framebufferWidth, framebufferHeight);
+   }
+ }
+ //--------------------------------------------------------------
+diff --git a/xbmc/platform/darwin/ios/Info.plist.in b/xbmc/platform/darwin/ios/Info.plist.in
+index e29411a..cf76d61 100644
+--- a/xbmc/platform/darwin/ios/Info.plist.in
++++ b/xbmc/platform/darwin/ios/Info.plist.in
+@@ -114,7 +114,7 @@
+ 	<key>LSSupportsOpeningDocumentsInPlace</key>
+ 	<true/>
+ 	<key>UIInterfaceOrientation</key>
+-	<string>UIInterfaceOrientationLandscapeLeft</string>
++	<string>UIInterfaceOrientationPortrait</string>
+ 	<key>UILaunchStoryboardName</key>
+ 	<string>LaunchScreen</string>
+ 	<key>UIPrerenderedIcon</key>
+@@ -133,6 +133,7 @@
+ 	<true/>
+ 	<key>UISupportedInterfaceOrientations</key>
+ 	<array>
++		<string>UIInterfaceOrientationPortrait</string>
+ 		<string>UIInterfaceOrientationLandscapeLeft</string>
+ 		<string>UIInterfaceOrientationLandscapeRight</string>
+ 	</array>
+diff --git a/xbmc/platform/darwin/ios/XBMCController.h b/xbmc/platform/darwin/ios/XBMCController.h
+index b2a06d0..0c74089 100644
+--- a/xbmc/platform/darwin/ios/XBMCController.h
++++ b/xbmc/platform/darwin/ios/XBMCController.h
+@@ -61,6 +61,9 @@
+ - (CGRect)fullscreenSubviewFrame;
+ - (void)onXbmcAlive;
+ - (void)setGUIInsetsFromMainThread:(BOOL)isMainThread;
++- (void)setVideoLandscape:(BOOL)landscape;
++- (void)applyVideoOrientation;
++- (void)healScreenSize;
+ - (void) setFramebuffer;
+ - (bool) presentFramebuffer;
+ - (CGSize) getScreenSize;
+diff --git a/xbmc/platform/darwin/ios/XBMCController.mm b/xbmc/platform/darwin/ios/XBMCController.mm
+index a450151..37dac10 100644
+--- a/xbmc/platform/darwin/ios/XBMCController.mm
++++ b/xbmc/platform/darwin/ios/XBMCController.mm
+@@ -36,6 +36,8 @@
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+ #include "windowing/XBMC_events.h"
++#include "windowing/GraphicContext.h"
++#include "windowing/ios/WinSystemIOS.h"
+ #import "windowing/ios/WinSystemIOS.h"
+
+ #import "platform/darwin/NSLogDebugHelpers.h"
+@@ -48,7 +50,9 @@
+ #include "TextureCache.h"
+ #undef id
+
++#include <atomic>
+ #include <math.h>
++#import <objc/runtime.h>
+ #include <signal.h>
+
+ #import <AVFoundation/AVAudioSession.h>
+@@ -129,12 +133,109 @@ public:
+   std::unique_ptr<DebugLogSharingPresenter> m_debugLogSharingPresenter;
+ }
+ - (void)rescheduleNetworkAutoSuspend;
++- (void)rescueTouches:(UIEvent*)event;
+ @end
+
+ @interface UIApplication (extended)
+ -(void) terminateWithSuccess;
+ @end
+
++// Kodi-iOS r12: in landscape video, taps reached Kodi only on the left of the screen (the portrait width). UIKit
++// hands a touch to a view only inside the bounds of every view above it; Kodi's window is made with a fixed frame
++// and autoresizing off, and a window or root view left at the portrait size lets the GL view draw everywhere but
++// receive touches only where the portrait frame was. The window and the root view accept every point of the screen
++// (and of their visible subviews) whatever their own size, so a touch always reaches the GL view.
++static BOOL KodiPointOnScreen(UIView* view, CGPoint point)
++{
++  UIWindow* window = [view isKindOfClass:UIWindow.class] ? (UIWindow*)view : view.window;
++  const CGSize screen = window.windowScene ? window.windowScene.coordinateSpace.bounds.size
++                                           : UIScreen.mainScreen.bounds.size;
++  CGRect area = CGRectUnion(view.bounds, CGRectMake(0, 0, screen.width, screen.height));
++  for (UIView* subview in view.subviews)
++  {
++    if (!subview.hidden)
++      area = CGRectUnion(area, subview.frame);
++  }
++  return CGRectContainsPoint(area, point);
++}
++
++@interface KodiTouchWindow : UIWindow
++@end
++
++// Kodi-iOS r19: the r12 bounds fix was not enough. Every tap the owner's logs show in landscape lies left of
++// 1206 px, the portrait width (the back button and back-10 worked; play/pause in the centre, forward 10 and the
++// top-right buttons never did, and those taps never reached Kodi at all). Something UIKit keeps at the portrait
++// size still refuses the point, even though the window, root view and GL view all report the landscape size. So
++// when nothing below the window claims a point on the screen (UIKit answers the window or the root view), the
++// touch goes to the GL view, which holds Kodi's gesture recognizers. A real view under the finger (the Liquid Glass
++// tab bar, the AirPlay button, a keyboard) still gets it first.
++static UIView* KodiGLView(UIWindow* window)
++{
++  for (UIView* subview in window.rootViewController.view.subviews)
++  {
++    if ([subview isKindOfClass:IOSEAGLView.class])
++      return subview;
++  }
++  return nil;
++}
++
++static BOOL KodiGLTakesTouches(UIView* gl)
++{
++  return gl && gl.window && gl.userInteractionEnabled && !gl.hidden;
++}
++
++@implementation KodiTouchWindow
++- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent*)event
++{
++  return [super pointInside:point withEvent:event] || KodiPointOnScreen(self, point);
++}
++
++- (UIView*)hitTest:(CGPoint)point withEvent:(UIEvent*)event
++{
++  UIView* hit = [super hitTest:point withEvent:event];
++  if (hit && hit != self && hit != self.rootViewController.view)
++    return hit;
++  UIView* gl = KodiGLView(self);
++  if (KodiGLTakesTouches(gl) && KodiPointOnScreen(self, point))
++    return gl;
++  return hit;
++}
++@end
++
++// Kodi-iOS r19: the last line of defence, below UIKit's hit testing. Every touch passes UIApplication.sendEvent:;
++// the controller logs where the first taps after each change of screen shape went, and a short single tap that
++// reached no view of Kodi's (no view, or only a window that nothing inside claimed) is handed to Kodi as a tap,
++// exactly as the tap recognizer would have done.
++@implementation UIApplication (KodiTouchRescue)
+++ (void)load
++{
++  static dispatch_once_t once;
++  dispatch_once(&once, ^{
++    Method original = class_getInstanceMethod(self, @selector(sendEvent:));
++    Method rescue = class_getInstanceMethod(self, @selector(kodi_sendEvent:));
++    if (original && rescue)
++      method_exchangeImplementations(original, rescue);
++  });
++}
++
++- (void)kodi_sendEvent:(UIEvent*)event
++{
++  if (event.type == UIEventTypeTouches && g_xbmcController)
++    [g_xbmcController rescueTouches:event];
++  [self kodi_sendEvent:event]; // the original sendEvent: (exchanged)
++}
++@end
++
++@interface KodiTouchRootView : UIView
++@end
++
++@implementation KodiTouchRootView
++- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent*)event
++{
++  return [super pointInside:point withEvent:event] || KodiPointOnScreen(self, point);
++}
++@end
++
+ @implementation XBMCController
+ @synthesize animating;
+ @synthesize lastGesturePoint;
+@@ -203,10 +304,217 @@ public:
+ }
+ // END OF UIKeyInput protocol
+
++// Kodi-iOS r11: the menus are portrait only (the skin ships a portrait layout); fullscreen video turns the
++// picture to landscape. The announcement thread sets s_videoLandscape when a video stream starts or stops, and
++// the main thread turns the screen to match, retrying every half second until it does.
++static std::atomic<bool> s_videoLandscape{false};
++
++// Kodi-iOS r7: Kodi's window is created with a fixed frame and autoresizing off, so when iOS turns the scene the
++// window (and this controller's view) kept the portrait size: Kodi then read a portrait screen size in landscape and
++// drew the picture into the bottom-left corner. The scene's bounds are the size the window must have.
++static CGRect InterfaceBounds(UIWindow* window)
++{
++  if (window.windowScene)
++    return window.windowScene.coordinateSpace.bounds;
++  return UIScreen.mainScreen.bounds;
++}
++
+ - (UIInterfaceOrientationMask)supportedInterfaceOrientations
+ {
+-  return UIInterfaceOrientationMaskLandscape;
++  // Info.plist lists landscape too, or iOS could never turn the picture for playback.
++  if ([[IOSScreenManager sharedInstance] isExternalScreen] || s_videoLandscape)
++    return UIInterfaceOrientationMaskLandscape;
++  return UIInterfaceOrientationMaskPortrait;
++}
++
++- (void)setVideoLandscape:(BOOL)landscape
++{
++  // Any thread.
++  if (s_videoLandscape.exchange(landscape) != static_cast<bool>(landscape))
++    CLog::Log(LOGINFO, "Video orientation: {}", landscape ? "landscape" : "portrait");
++  dispatch_async(dispatch_get_main_queue(), ^{
++    [self applyVideoOrientation];
++  });
++}
++
++- (void)healScreenSize
++{
++  // Main thread, every half second: the GL view, its framebuffer and Kodi's resolution must all match the
++  // screen. One left behind after a rotation showed as Kodi drawing only part of the screen (the rest frozen);
++  // when they disagree twice in a row (not mid-rotation), apply the rotation again.
++  static int mismatches = 0;
++  if (!m_glView || [[IOSScreenManager sharedInstance] isExternalScreen])
++    return;
++  const CGSize want = InterfaceBounds(m_window).size;
++  const int pixelsWide = static_cast<int>(lround(want.width * screenScale));
++  const int pixelsHigh = static_cast<int>(lround(want.height * screenScale));
++  auto winSystem = CServiceBroker::GetWinSystem();
++  const bool kodiBehind = winSystem && (winSystem->GetGfxContext().GetWidth() != pixelsWide ||
++                                        winSystem->GetGfxContext().GetHeight() != pixelsHigh);
++  if (!CGSizeEqualToSize(m_window.bounds.size, want) || !CGSizeEqualToSize(self.view.bounds.size, want) ||
++      !CGSizeEqualToSize(m_glView.frame.size, want) || kodiBehind)
++  {
++    if (++mismatches >= 2)
++    {
++      mismatches = 0;
++      CLog::Log(LOGWARNING, "Screen size out of step ({} x {} wanted), applying it again", pixelsWide, pixelsHigh);
++      [self applyRotatedScreen];
++    }
++  }
++  else
++    mismatches = 0;
++}
++
++- (void)applyVideoOrientation
++{
++  // Main thread: ask iOS for the orientation the player needs while the screen does not have it yet.
++  static int failures = 0;
++  const bool want = s_videoLandscape;
++  UIWindowScene* scene = m_window.windowScene;
++  if (!scene || [[IOSScreenManager sharedInstance] isExternalScreen])
++    return;
++  if (static_cast<bool>(UIInterfaceOrientationIsLandscape(scene.interfaceOrientation)) == want)
++  {
++    failures = 0;
++    return;
++  }
++  if (@available(iOS 16.0, *))
++  {
++    [self setNeedsUpdateOfSupportedInterfaceOrientations];
++    auto prefs = [[UIWindowSceneGeometryPreferencesIOS alloc]
++        initWithInterfaceOrientations:want ? UIInterfaceOrientationMaskLandscape
++                                           : UIInterfaceOrientationMaskPortrait];
++    [scene requestGeometryUpdateWithPreferences:prefs
++                                   errorHandler:^(NSError* error) {
++                                     if (failures++ < 3)
++                                       CLog::Log(LOGWARNING, "Video orientation request refused: {}",
++                                                 error.localizedDescription.UTF8String);
++                                   }];
++  }
++  else
++  {
++    [[UIDevice currentDevice]
++        setValue:@(want ? UIInterfaceOrientationLandscapeRight : UIInterfaceOrientationPortrait)
++          forKey:@"orientation"];
++    [UIViewController attemptRotationToDeviceOrientation];
++  }
++}
++
++- (void)recreateFramebufferOnKodiThread
++{
++  // Kodi-iOS r15: Kodi's application thread, which is also its render thread (see ApplyRotatedScreen).
++  [m_glView recreateFramebuffer];
++}
++
++// Kodi-iOS r34 (ISSUE-411): while the phone turns (into or out of a video), iOS stretches the last frame of the old size
++// until Kodi has rebuilt its framebuffer and laid every window out again, so the owner saw the Home screen turned and
++// squeezed on leaving a video. A black cover sits over the whole window from the start of the turn until Kodi has drawn
++// the new size (end of ApplyRotatedScreen plus one frame); at most 0.6 s after the turn (owner: Home within 1 s).
++static UIView* s_rotationCover = nil;
++static NSUInteger s_rotationTurn = 0;
++
++static void HideRotationCover(NSUInteger turn, double delay)
++{
++  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
++    if (turn != s_rotationTurn || !s_rotationCover || !s_rotationCover.superview)
++      return;
++    UIView* cover = s_rotationCover;
++    [UIView animateWithDuration:0.15
++        animations:^{
++          cover.alpha = 0.0;
++        }
++        completion:^(BOOL finished) {
++          if (turn == s_rotationTurn)
++            [cover removeFromSuperview];
++        }];
++  });
++}
++
++static void ApplyRotatedScreen(void*)
++{
++  // Runs on Kodi's application thread (the one that renders): rebuild the framebuffer for the GL view's new size
++  // (r15: here, never on UIKit's main thread), re-read the screen size, rebuild the desktop resolution and switch
++  // to it, which re-lays out every window (GUI_MSG_WINDOW_RESIZE).
++  auto winSystem = dynamic_cast<CWinSystemIOS*>(CServiceBroker::GetWinSystem());
++  if (!winSystem)
++    return;
++  [g_xbmcController recreateFramebufferOnKodiThread];
++  winSystem->ResetInternalScreenSize();
++  winSystem->UpdateResolutions();
++  [g_xbmcController setGUIInsetsFromMainThread:NO];
++  winSystem->GetGfxContext().SetVideoResolution(RES_DESKTOP, true);
++  CLog::Log(LOGINFO, "Screen rotated: {} x {}", winSystem->GetGfxContext().GetWidth(),
++            winSystem->GetGfxContext().GetHeight());
++  const NSUInteger turn = s_rotationTurn;
++  HideRotationCover(turn, 0.05); // Kodi draws the new layout on its next frame
+ }
++
++- (void)viewWillTransitionToSize:(CGSize)size
++       withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
++{
++  [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
++  NSUInteger turn = s_rotationTurn;
++  if (m_window && ![[IOSScreenManager sharedInstance] isExternalScreen] &&
++      !CGSizeEqualToSize(size, self.view.bounds.size))
++  {
++    // Kodi-iOS r34 (ISSUE-411): cover the window for the turn (see HideRotationCover).
++    if (!s_rotationCover)
++    {
++      s_rotationCover = [[UIView alloc] initWithFrame:CGRectZero];
++      s_rotationCover.backgroundColor = UIColor.blackColor;
++      s_rotationCover.userInteractionEnabled = NO;
++    }
++    const CGFloat side = MAX(MAX(size.width, size.height), MAX(m_window.bounds.size.width, m_window.bounds.size.height));
++    s_rotationCover.frame = CGRectMake(0, 0, side, side); // covers the window in both orientations
++    [s_rotationCover.layer removeAllAnimations];
++    s_rotationCover.alpha = 1.0;
++    [m_window addSubview:s_rotationCover];
++    [m_window bringSubviewToFront:s_rotationCover];
++    turn = ++s_rotationTurn;
++  }
++  [coordinator animateAlongsideTransition:nil
++                               completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
++                                 [self applyRotatedScreen];
++                                 HideRotationCover(turn, 0.6); // limit: Home shows within 1 s of leaving a video
++                               }];
++}
++
++- (void)viewDidLayoutSubviews
++{
++  [super viewDidLayoutSubviews];
++  // Kodi-iOS r11: the GL view is created at launch with the landscape frame Kodi starts with and does not
++  // autoresize. When iOS lays the app out in portrait (launched upright, or any size change that is not a
++  // rotation transition), follow the view's real size so Kodi's framebuffer and resolution match the screen.
++  if (m_glView && (!CGSizeEqualToSize(m_glView.frame.size, self.view.bounds.size) ||
++                   !CGSizeEqualToSize(m_window.bounds.size, InterfaceBounds(m_window).size)))
++    [self applyRotatedScreen];
++}
++
++// Kodi-iOS r20: a view controller presented full screen over Kodi (Apple's AirPlay player, a share sheet) takes Kodi's
++// view off the screen; if it turned the phone meanwhile, Kodi missed the turn back and drew only part of the screen
++// with no text (owner, after AirPlay). Coming back on screen, Kodi rebuilds its screen size, fonts and layout.
++// (viewWillDisappear: sets s_viewCovered; viewDidAppear: rebuilds.)
++static BOOL s_viewCovered = NO;
++
++- (void)applyRotatedScreen
++{
++  if ([[IOSScreenManager sharedInstance] isExternalScreen] || !m_glView)
++    return;
++  const CGRect bounds = InterfaceBounds(m_window);
++  if (!CGRectEqualToRect(m_window.frame, bounds))
++    [m_window setFrame:bounds];
++  if (!CGRectEqualToRect(self.view.frame, m_window.bounds))
++    [self.view setFrame:m_window.bounds];
++  [m_glView setFrame:self.view.bounds];
++  // r15: only the content scale here; the framebuffer is rebuilt on Kodi's render thread (ApplyRotatedScreen).
++  [m_glView setScreen:m_glView.currentScreen withFrameBufferResize:NO];
++  if (CServiceBroker::GetAppMessenger())
++  {
++    static KODI::MESSAGING::ThreadMessageCallback callback = {ApplyRotatedScreen, nullptr};
++    CServiceBroker::GetAppMessenger()->PostMsg(TMSG_CALLBACK, -1, -1, &callback);
++  }
++}
++
+ //--------------------------------------------------------------
+ - (UIInterfaceOrientation) getOrientation
+ {
+@@ -429,6 +737,11 @@ public:
+   if( m_glView && [m_glView isXBMCAlive] )//NO GESTURES BEFORE WE ARE UP AND RUNNING
+   {
+     CGPoint velocity = [sender velocityInView:m_glView];
++    // Kodi-iOS: positions below are in pixels (points x screenScale), and Kodi's inertial scrolling compares the
++    // speed with pixel thresholds; the speed came in points per second, a third of the real flick on a 3x phone,
++    // so most flicks stopped dead when the finger lifted. Same units as the positions.
++    velocity.x *= screenScale;
++    velocity.y *= screenScale;
+
+     if( [sender state] == UIGestureRecognizerStateBegan && sender.numberOfTouches )
+     {
+@@ -462,7 +775,11 @@ public:
+       {
+         if( !touchBeginSignaled )
+         {
+-          CGenericTouchActionHandler::GetInstance().OnTouchGestureStart((float)point.x, (float)point.y);
++          // Kodi-iOS r20: with the whole movement since the finger went down (UIKit waits for about 10 pt before
++          // a pan begins), so a list under the finger knows at once whether the drag runs along it or across.
++          const CGPoint moved = [sender translationInView:m_glView];
++          CGenericTouchActionHandler::GetInstance().OnTouchGestureStart(
++              (float)point.x, (float)point.y, (float)(moved.x * screenScale), (float)(moved.y * screenScale));
+           touchBeginSignaled = true;
+         }
+
+@@ -530,7 +847,32 @@ public:
+     CGPoint point = [sender locationOfTouch:0 inView:m_glView];
+     point.x *= screenScale;
+     point.y *= screenScale;
+-    //NSLog(@"%s singleTap", __PRETTY_FUNCTION__);
++    // Kodi-iOS r12: the owner saw taps work only on the left of the screen during landscape video. Log the first
++    // taps after every change of screen shape with every size involved, so the phone's log shows where they go.
++    // r14: nothing here may take Kodi's GUI lock (this is UIKit's main thread; r13 asked the window manager for
++    // the active window, which locks the graphics context the render thread holds while it may wait for us).
++    {
++      static CGSize loggedFor = CGSizeZero;
++      static int logged = 0;
++      const CGSize screen = InterfaceBounds(m_window).size;
++      if (!CGSizeEqualToSize(screen, loggedFor))
++      {
++        loggedFor = screen;
++        logged = 0;
++      }
++      if (logged++ < 12)
++      {
++        auto winSystem = CServiceBroker::GetWinSystem();
++        CLog::Log(LOGINFO,
++                  "Tap at {:.0f} x {:.0f} px; scene {:.0f} x {:.0f} pt, window {:.0f} x {:.0f}, view {:.0f} x {:.0f}, "
++                  "GL view {:.0f},{:.0f} {:.0f} x {:.0f}, scale {:.1f}; Kodi {} x {}",
++                  point.x, point.y, screen.width, screen.height, m_window.bounds.size.width,
++                  m_window.bounds.size.height, self.view.bounds.size.width, self.view.bounds.size.height,
++                  m_glView.frame.origin.x, m_glView.frame.origin.y, m_glView.frame.size.width,
++                  m_glView.frame.size.height, screenScale, winSystem ? winSystem->GetGfxContext().GetWidth() : 0,
++                  winSystem ? winSystem->GetGfxContext().GetHeight() : 0);
++      }
++    }
+     CGenericTouchActionHandler::GetInstance().OnTap((float)point.x, (float)point.y, [sender numberOfTouches]);
+   }
+ }
+@@ -575,7 +917,7 @@ public:
+   m_isPlayingBeforeInactive = NO;
+   m_bgTask = UIBackgroundTaskInvalid;
+
+-  m_window = [[UIWindow alloc] initWithFrame:frame];
++  m_window = [[KodiTouchWindow alloc] initWithFrame:frame];
+   [m_window setRootViewController:self];
+   m_window.screen = screen;
+   /* Turn off autoresizing */
+@@ -589,7 +931,7 @@ public:
+                  name: nil
+                object: nil];
+
+-  orientation = UIInterfaceOrientationLandscapeLeft;
++  orientation = UIInterfaceOrientationPortrait;
+
+   [m_window makeKeyAndVisible];
+   g_xbmcController = self;
+@@ -600,7 +942,8 @@ public:
+ //--------------------------------------------------------------
+ - (void)loadView
+ {
+-  [super loadView];
++  // Kodi-iOS r12: a root view that takes touches anywhere on the screen (see KodiTouchRootView).
++  self.view = [[KodiTouchRootView alloc] initWithFrame:UIScreen.mainScreen.bounds];
+   self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+   self.view.autoresizesSubviews = YES;
+
+@@ -661,6 +1004,13 @@ public:
+   if ([self respondsToSelector:@selector(setNeedsUpdateOfHomeIndicatorAutoHidden)]) {
+     [self performSelector:@selector(setNeedsUpdateOfHomeIndicatorAutoHidden)];
+   }
++  // Kodi-iOS r20: back on screen after a full-screen presentation (see s_viewCovered).
++  if (s_viewCovered && m_glView && [m_glView isXBMCAlive])
++  {
++    CLog::Log(LOGINFO, "Back on screen after a full-screen presentation: rebuilding the screen");
++    [self applyRotatedScreen];
++  }
++  s_viewCovered = NO;
+ }
+ //--------------------------------------------------------------
+ - (BOOL)prefersHomeIndicatorAutoHidden
+@@ -671,6 +1021,7 @@ public:
+ - (void)viewWillDisappear:(BOOL)animated
+ {
+   PRINT_SIGNATURE();
++  s_viewCovered = YES; // Kodi-iOS r20
+
+   [self pauseAnimation];
+
+@@ -712,6 +1063,15 @@ public:
+ {
+   m_debugLogSharingPresenter = std::make_unique<DebugLogSharingPresenter>();
+   [self setGUIInsetsFromMainThread:NO];
++  // Kodi-iOS r11: keep the screen's orientation following playback (a rotation can be refused mid-animation).
++  dispatch_async(dispatch_get_main_queue(), ^{
++    [NSTimer scheduledTimerWithTimeInterval:0.5
++                                    repeats:YES
++                                      block:^(NSTimer* timer) {
++                                        [self applyVideoOrientation];
++                                        [self healScreenSize];
++                                      }];
++  });
+ }
+ //--------------------------------------------------------------
+ - (void)setGUIInsetsFromMainThread:(BOOL)isMainThread
+@@ -738,8 +1098,15 @@ public:
+   CLog::Log(LOGDEBUG, "insets: {}\nwindow: {}\nscreen: {}",
+             NSStringFromUIEdgeInsets(insets).UTF8String, m_window.description.UTF8String,
+             m_glView.currentScreen.description.UTF8String);
+-  if (UIEdgeInsetsEqualToEdgeInsets(insets, UIEdgeInsetsZero))
++  // Kodi-iOS r18: during landscape video the GUI covers the whole screen like the picture under it. With the safe
++  // area (62 pt each side in landscape) Kodi drew the video controls into a narrower box than the video: the shade,
++  // seek bar and corner buttons stopped short of the edges and looked misplaced (owner's screenshots). The
++  // controls keep their own margins. Zero insets also clear the previous ones (upstream returned and kept them).
++  if (s_videoLandscape || UIEdgeInsetsEqualToEdgeInsets(insets, UIEdgeInsetsZero))
++  {
++    guiInsets = EdgeInsets{};
+     return;
++  }
+
+   auto scale = [m_glView getScreenScale:m_glView.currentScreen];
+   guiInsets = EdgeInsets(insets.left * scale, insets.top * scale, insets.right * scale,
+@@ -1045,4 +1412,70 @@ public:
+   return [m_glView getCurrentEAGLContext];
+ }
+
++//--------------------------------------------------------------
++// Kodi-iOS r19: see UIApplication (KodiTouchRescue). Main thread only; takes no Kodi lock.
++- (void)rescueTouches:(UIEvent*)event
++{
++  static NSMapTable<UITouch*, NSArray*>* began = [NSMapTable weakToStrongObjectsMapTable];
++  static CGSize loggedFor = CGSizeZero;
++  static int logged = 0;
++  if (!m_glView || !m_window)
++    return;
++  NSSet<UITouch*>* touches = event.allTouches;
++  for (UITouch* touch in touches)
++  {
++    const CGPoint where = [touch locationInView:nil];
++    if (touch.phase == UITouchPhaseBegan)
++    {
++      // Kodi-iOS r21: remember whether a real view of its own took the touch when it began (the native tab bar, the
++      // search field). Its gesture recognizer can leave touch.view nil by the end, and the rescue below then handed
++      // tab-bar taps to Kodi, which pressed the row or hero behind the bar (owner: "presses behind the menu").
++      UIView* owner = touch.view;
++      const BOOL ownView = owner && ![owner isDescendantOfView:m_glView] && ![owner isKindOfClass:UIWindow.class] &&
++                           owner != self.view;
++      [began setObject:@[ @(where.x), @(where.y), @(touch.timestamp), @(ownView) ] forKey:touch];
++      continue;
++    }
++    if (touch.phase != UITouchPhaseEnded && touch.phase != UITouchPhaseCancelled)
++      continue;
++    NSArray* start = [began objectForKey:touch];
++    [began removeObjectForKey:touch];
++    if (touch.phase != UITouchPhaseEnded || !start || touches.count != 1)
++      continue;
++    const BOOL tap = hypot(where.x - [start[0] doubleValue], where.y - [start[1] doubleValue]) < 12 &&
++                     touch.timestamp - [start[2] doubleValue] < 0.6;
++    UIView* view = touch.view;
++    const BOOL reachedKodi = view && [view isDescendantOfView:m_glView];
++    // Nothing claimed the point: no view, or a window (ours or another) that no subview took it for.
++    const BOOL lost = !view || [view isKindOfClass:UIWindow.class] || view == self.view;
++    const BOOL rescue = tap && lost && ![start[3] boolValue] && KodiGLTakesTouches(m_glView);
++    const CGSize screen = InterfaceBounds(m_window).size;
++    if (!CGSizeEqualToSize(screen, loggedFor))
++    {
++      loggedFor = screen;
++      logged = 0;
++    }
++    if (tap && logged++ < 12)
++    {
++      const CGRect frame = m_window.frame;
++      CLog::Log(LOGINFO,
++                "Touch at {:.0f} x {:.0f} pt went to {} ({:.0f} x {:.0f}) in {}; Kodi window {:.0f},{:.0f} {:.0f} x "
++                "{:.0f}{}; {}",
++                where.x, where.y, view ? NSStringFromClass(view.class).UTF8String : "no view",
++                view ? view.bounds.size.width : 0.0, view ? view.bounds.size.height : 0.0,
++                touch.window ? NSStringFromClass(touch.window.class).UTF8String : "no window", frame.origin.x,
++                frame.origin.y, frame.size.width, frame.size.height,
++                CGAffineTransformIsIdentity(m_window.transform) ? "" : " (transformed)",
++                reachedKodi ? "Kodi has it" : rescue ? "handed to Kodi" : "left to that view");
++    }
++    if (rescue)
++    {
++      CGPoint point = [touch locationInView:m_glView];
++      point.x *= screenScale;
++      point.y *= screenScale;
++      CGenericTouchActionHandler::GetInstance().OnTap((float)point.x, (float)point.y, 1);
++    }
++  }
++}
++
+ @end
+diff --git a/xbmc/windowing/ios/WinSystemIOS.h b/xbmc/windowing/ios/WinSystemIOS.h
+index bf8a8ae..d927130 100644
+--- a/xbmc/windowing/ios/WinSystemIOS.h
++++ b/xbmc/windowing/ios/WinSystemIOS.h
+@@ -40,6 +40,11 @@ public:
+   bool ResizeWindow(int newWidth, int newHeight, int newLeft, int newTop) override;
+   bool SetFullScreen(bool fullScreen, RESOLUTION_INFO& res, bool blankOtherDisplays) override;
+   void UpdateResolutions() override;
++  void ResetInternalScreenSize()
++  {
++    m_internalTouchscreenResolutionWidth = -1;
++    m_internalTouchscreenResolutionHeight = -1;
++  }
+   bool CanDoWindowed() override { return false; }
+
+   void ShowOSMouse(bool show) override {}
+diff --git a/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.cpp b/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.cpp
+--- a/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.cpp
++++ b/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.cpp
+@@ -580,6 +580,13 @@
+         bool streaming;
+         switch (signal)
+         {
++#if defined(TARGET_DARWIN_IOS)
++        case CActiveAEControlProtocol::INIT:
++          // iOS can resume an engine already configured (startup/foreground callbacks). Acknowledge it;
++          // otherwise Resume() waits five seconds for a reply that never comes. Suspended handles INIT first.
++          msg->Reply(CActiveAEControlProtocol::ACC);
++          return;
++#endif
+         case CActiveAEControlProtocol::RECONFIGURE:
+         {
+           if (m_streams.empty())
+diff --git a/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp b/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
+--- a/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
++++ b/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
+@@ -1627,6 +1627,12 @@
+   if (!globalType->Parse(descriptionObject[typeName]))
+   {
+-    CLog::Log(LOGWARNING, "JSONRPC: Could not parse type \"{}\"", typeName);
++    // A forward/recursive reference is deferred below and retried once its dependency is registered.
++    // Only a parse failure without a missing dependency is a warning.
++    if (globalType->missingReference.empty())
++      CLog::Log(LOGWARNING, "JSONRPC: Could not parse type \"{}\"", typeName);
++    else
++      CLog::Log(LOGDEBUG, "JSONRPC: Deferring type \"{}\" until \"{}\" is registered", typeName,
++                globalType->missingReference);
+     CJSONServiceDescription::removeReferenceTypeDefinition(typeName);
+     if (!globalType->missingReference.empty())
+     {
+diff --git a/xbmc/guilib/GUIControlGroupList.h b/xbmc/guilib/GUIControlGroupList.h
+--- a/xbmc/guilib/GUIControlGroupList.h
++++ b/xbmc/guilib/GUIControlGroupList.h
+@@ -14,6 +14,8 @@
+ */
+
+ #include "GUIControlGroup.h"
++
++class CGUIBaseContainer;
+
+ struct SGUIControlAndOffset
+ {
+@@ -55,6 +57,10 @@
+    */
+   float GetTotalSize() const;
+   ORIENTATION GetOrientation() const { return m_orientation; }
++  bool IsPortraitShowPage() const;
++  float ScrollPortrait(float distance);
++  static inline bool m_portraitKeyMove = false; // Kodi-iOS: an arrow key is moving the focus right now (CGUIWindow::OnMove)
++
+
+   // based on grouplist orientation pick one value as minSize;
+   void SetMinSize(float minWidth, float minHeight);
+diff --git a/xbmc/windows/GUIMediaWindow.cpp b/xbmc/windows/GUIMediaWindow.cpp
+--- a/xbmc/windows/GUIMediaWindow.cpp
++++ b/xbmc/windows/GUIMediaWindow.cpp
+@@ -778,6 +778,9 @@
+     bHideParent = true;
+   if (items.GetPath() == GetRootPath())
+     bHideParent = true;
++  // Kodi-iOS: the show page has a back arrow; a parent item would occupy a fake season/episode slot.
++  if (GetID() == 10025 && items.GetProperty("KodiIOS.DownloadedShow").asString() == "true")
++    bHideParent = true;
+
+   if (!bHideParent)
+   {
+diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+--- a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
++++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+@@ -484,6 +484,13 @@ bool CDVDDemuxFFmpeg::Open(const std::shared_ptr<CDVDInputStream>& pInput, bool
+       CLog::Log(LOGDEBUG, "{} - setting usetoc to 0 for accurate VBR MP3 seek", __FUNCTION__);
+       av_dict_set(&options, "usetoc", "0", 0);
+     }
++    // Kodi iOS r24 (build-194 log: a prepared movie took 30 s to open): open fragmented MP4 by its mfra index,
++    // as KodiAirPlay's own opener does, instead of reading every fragment header over Google Drive.
++    if (iformat->name && strstr(iformat->name, "mov"))
++    {
++      CLog::Log(LOGINFO, "{} - opening MP4 by its fragment index (use_mfra_for pts)", __FUNCTION__);
++      av_dict_set(&options, "use_mfra_for", "pts", 0);
++    }
+ 
+     if (StringUtils::StartsWith(content, "audio/l16"))
+     {
+@@ -551,8 +558,42 @@ bool CDVDDemuxFFmpeg::Open(const std::shared_ptr<CDVDInputStream>& pInput, bool
+     if (m_pInput->IsStreamType(DVDSTREAM_TYPE_DVD))
+       av_opt_set_int(m_pFormatContext, "analyzeduration", 500000, 0);
+ 
++    // Kodi iOS r31 (roadmap 1B.2): probe limits follow the connection. FFmpeg's defaults (5 MB, 5 s) are read in full
++    // over Google Drive or a debrid link when a stream is slow to reveal itself; a network source gets 3 MB / 3 s,
++    // a file on the phone 20 MB / 10 s (it costs nothing to look further). If the short probe leaves a video stream
++    // without a picture size, the probe runs once more with FFmpeg's defaults, so a late-starting stream still plays.
++    const CURL probeUrl(strFile);
++    const bool probeRemote = probeUrl.IsProtocol("http") || probeUrl.IsProtocol("https");
++    const bool probeShortened = probeRemote && !isBluray && !m_pInput->IsStreamType(DVDSTREAM_TYPE_DVD);
++    if (!isBluray && !m_pInput->IsStreamType(DVDSTREAM_TYPE_DVD))
++    {
++      const int64_t probeBytes = probeRemote ? 3 * 1024 * 1024 : 20 * 1024 * 1024;
++      const int64_t probeMicros = probeRemote ? 3000000 : 10000000;
++      av_opt_set_int(m_pFormatContext, "probesize", probeBytes, 0);
++      av_opt_set_int(m_pFormatContext, "analyzeduration", probeMicros, 0);
++      CLog::Log(LOGINFO, "{} - probe limits {} MB / {} s ({})", __FUNCTION__, probeBytes / (1024 * 1024),
++                probeMicros / 1000000, probeRemote ? "network" : "local");
++    }
++
+     CLog::Log(LOGDEBUG, "{} - avformat_find_stream_info starting", __FUNCTION__);
+     int iErr = avformat_find_stream_info(m_pFormatContext, NULL);
++    if (probeShortened)
++    {
++      bool incomplete = iErr < 0;
++      for (unsigned int i = 0; i < m_pFormatContext->nb_streams && !incomplete; ++i)
++      {
++        const AVCodecParameters* par = m_pFormatContext->streams[i]->codecpar;
++        incomplete = par->codec_type == AVMEDIA_TYPE_VIDEO &&
++                     (par->codec_id == AV_CODEC_ID_NONE || par->width == 0 || par->height == 0);
++      }
++      if (incomplete)
++      {
++        CLog::Log(LOGINFO, "{} - short probe was not enough, probing again with FFmpeg's limits", __FUNCTION__);
++        av_opt_set_int(m_pFormatContext, "probesize", 5000000, 0);
++        av_opt_set_int(m_pFormatContext, "analyzeduration", 5000000, 0);
++        iErr = avformat_find_stream_info(m_pFormatContext, NULL);
++      }
++    }
+     if (iErr < 0)
+     {
+       CLog::Log(LOGWARNING, "could not find codec parameters for {}", CURL::GetRedacted(strFile));
+diff --git a/xbmc/guilib/GUIProgressControl.cpp b/xbmc/guilib/GUIProgressControl.cpp
+index 1167d64..bdc5e93 100644
+--- a/xbmc/guilib/GUIProgressControl.cpp
++++ b/xbmc/guilib/GUIProgressControl.cpp
+@@ -6,6 +6,9 @@
+  *  See LICENSES/README.md for more information.
+  */
+ 
++#include "guilib/IOSScrub.h"
++#include <chrono>
++#include "guilib/guiinfo/GUIInfoLabels.h"
+ #include "GUIProgressControl.h"
+ 
+ #include "GUIInfoManager.h"
+@@ -336,7 +339,28 @@ void CGUIProgressControl::UpdateInfo(const CGUIListItem *item)
+     {
+       int value;
+       if (CServiceBroker::GetGUI()->GetInfoManager().GetInt(value, m_iInfoCode, m_parentID, item))
+-        m_fPercent = std::max(0.0f, std::min(static_cast<float>(value), 100.0f));
++      {
++        // Kodi iOS: under a finger on the seek slider the bar is where the finger is, to the pixel (the info is a whole percent)
++        if (m_iInfoCode == PLAYER_PROGRESS && IOSScrub::Active())
++          m_fPercent = std::max(0.0f, std::min(IOSScrub::percent.load(), 100.0f));
++        else if (m_iInfoCode == PLAYER_CACHELEVEL)
++        {
++          // Kodi iOS: the cache level arrives in bursts (0 for seconds, then the queue fills at once), so the bar jumped from empty to full. It now
++          // runs up to the level at 125 % a second (a full queue in 0.8 s); a falling level (a new stall starts) is shown at once.
++          const float target = std::max(0.0f, std::min(static_cast<float>(value), 100.0f));
++          const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++          if (target <= m_fPercent)
++            m_fPercent = target;
++          else
++          {
++            const float seconds = m_easedAt ? std::min(0.1f, static_cast<float>(now - m_easedAt) / 1000.0f) : 0.016f;
++            m_fPercent = std::min(target, m_fPercent + 125.0f * seconds);
++          }
++          m_easedAt = now;
++        }
++        else
++          m_fPercent = std::max(0.0f, std::min(static_cast<float>(value), 100.0f));
++      }
+     }
+     if (m_iInfoCode2)
+     {
+diff --git a/xbmc/guilib/GUIProgressControl.h b/xbmc/guilib/GUIProgressControl.h
+index 9509e1c..43b3557 100644
+--- a/xbmc/guilib/GUIProgressControl.h
++++ b/xbmc/guilib/GUIProgressControl.h
+@@ -62,6 +62,7 @@ protected:
+   int m_iInfoCode2 = 0;
+   float m_fPercent;
+   float m_fPercent2 = 0.0f;
++  long long m_easedAt{0}; // Kodi iOS: when the buffer bar last moved towards the cache level (steady clock, ms)
+   bool m_bReveal;
+   bool m_bChanged;
+ 
+diff --git a/xbmc/guilib/GUISliderControl.cpp b/xbmc/guilib/GUISliderControl.cpp
+index 8158f17..b921aa5 100644
+--- a/xbmc/guilib/GUISliderControl.cpp
++++ b/xbmc/guilib/GUISliderControl.cpp
+@@ -19,6 +19,11 @@
+ #include "input/mouse/MouseStat.h"
+ #include "utils/MathUtils.h"
+ #include "utils/StringUtils.h"
++#include "utils/log.h"
++#include "guilib/IOSScrub.h"
++#include "utils/AlarmClock.h"
++#include <chrono>
++#include <cmath>
+ 
+ using namespace KODI;
+ 
+@@ -115,11 +120,42 @@ void CGUISliderControl::Process(unsigned int currentTime, CDirtyRegionList &dirt
+   int infoCode = m_iInfoCode;
+   if (m_action && (!m_dragging || m_action->fireOnDrag))
+     infoCode = m_action->infoCode;
++  if (m_action && m_action->infoCode == PLAYER_PROGRESS && m_dragging)
++  {
++    IOSScrub::percent = GetPercentage(); // under the finger: the player info labels follow it
++    // The controls' close timer (the skin's osd_timeout alarm) must not run out under the finger: it is started again with a fresh few seconds.
++    const double left = g_alarmClock.GetRemaining("osd_timeout");
++    if (left > 0.0 && left < 2.0)
++    {
++      g_alarmClock.Stop("osd_timeout", true);
++      g_alarmClock.Start("osd_timeout", 4.0f, "Dialog.Close(videoosd)", true);
++    }
++  }
+   if (infoCode)
+   {
+     int val;
+-    if (CServiceBroker::GetGUI()->GetInfoManager().GetInt(val, infoCode, INFO::DEFAULT_CONTEXT))
+-      SetIntValue(val);
++    IOSScrub::sliderReading = true; // the slider compares the real progress with where it was dragged to
++    const bool gotValue = CServiceBroker::GetGUI()->GetInfoManager().GetInt(val, infoCode, INFO::DEFAULT_CONTEXT);
++    IOSScrub::sliderReading = false;
++    if (gotValue)
++    {
++      bool hold = infoCode == PLAYER_PROGRESS && m_dragging;
++      if (infoCode == PLAYER_PROGRESS && m_pendingSeekAt && !m_dragging)
++      {
++        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() - m_pendingSeekAt;
++        const bool landed = (val != m_pendingSeekFrom || elapsed > 600) && std::abs(val - m_pendingSeekPercent) <= 1.0f; // a seek to where the progress already is lands at once
++        hold = !landed && elapsed < 15000;
++        if (!hold)
++        {
++          CLog::Log(LOGINFO, "Kodi iOS seek: requested {:.3f}%, observed {}%, {} after {} ms", m_pendingSeekPercent, val, landed ? "landed" : "timed out", elapsed);
++          m_pendingSeekAt = 0;
++        }
++      }
++      if (infoCode == PLAYER_PROGRESS)
++        IOSScrub::percent = hold ? (m_dragging ? GetPercentage() : m_pendingSeekPercent) : -1.0f;
++      if (!hold)
++        SetIntValue(val);
++    }
+   }
+ 
+   dirty |= guiBackground->SetHeight(m_height);
+@@ -386,7 +422,18 @@ void CGUISliderControl::SendClick()
+     std::string action = StringUtils::Format(m_action->formatString, percent);
+     CGUIMessage message(GUI_MSG_EXECUTE, m_controlID, m_parentID);
+     message.SetStringParam(action);
+-    CServiceBroker::GetGUI()->GetWindowManager().SendMessage(message);
++    if (m_action->infoCode == PLAYER_PROGRESS)
++    {
++      m_pendingSeekPercent = percent;
++      m_pendingSeekFrom = -1;
++      CServiceBroker::GetGUI()->GetInfoManager().GetInt(m_pendingSeekFrom, PLAYER_PROGRESS, INFO::DEFAULT_CONTEXT);
++      m_pendingSeekAt = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++      // The player may wait for demux acknowledgement. Release the touch callback first.
++      CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(message);
++      CLog::Log(LOGINFO, "Kodi iOS seek: requested {:.3f}%", percent);
++    }
++    else
++      CServiceBroker::GetGUI()->GetWindowManager().SendMessage(message);
+   }
+ }
+ 
+@@ -571,6 +618,7 @@ void CGUISliderControl::SetFloatRange(float fStart, float fEnd)
+ 
+ void CGUISliderControl::FreeResources(bool immediately)
+ {
++  IOSScrub::percent = -1.0f; // the controls close: nothing is scrubbing any more
+   CGUIControl::FreeResources(immediately);
+   m_guiBackground->FreeResources(immediately);
+   m_guiBackgroundDisabled->FreeResources(immediately);
+@@ -682,7 +730,7 @@ void CGUISliderControl::SetFromPosition(const CPoint &point, bool guessSelector
+ 
+ EVENT_RESULT CGUISliderControl::OnMouseEvent(const CPoint& point, const MOUSE::CMouseEvent& event)
+ {
+-  m_dragging = false;
++  // Unrelated pointer movement must not end an active touch drag.
+   if (event.m_id == ACTION_MOUSE_DRAG || event.m_id == ACTION_MOUSE_DRAG_END)
+   {
+     m_dragging = true;
+@@ -729,17 +777,40 @@ EVENT_RESULT CGUISliderControl::OnMouseEvent(const CPoint& point, const MOUSE::C
+   }
+   else if (event.m_id == ACTION_GESTURE_BEGIN)
+   { // grab exclusive access
++    m_dragging = true;
++    m_pendingSeekAt = 0;
++    m_touchSeekAt = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++    m_touchSeekMoves = 0;
+     CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, GetID(), GetParentID());
+     SendWindowMessage(msg);
+     return EVENT_RESULT_HANDLED;
+   }
+   else if (event.m_id == ACTION_GESTURE_PAN)
+   { // do the drag
++    ++m_touchSeekMoves;
++    m_dragging = true;
+     SetFromPosition(point);
+     return EVENT_RESULT_HANDLED;
+   }
+   else if (event.m_id == ACTION_GESTURE_END || event.m_id == ACTION_GESTURE_ABORT)
+   { // release exclusive access
++    m_dragging = false;
++    // Keep the dragged percentage: END carries velocity in point, not the finger coordinates.
++    if (event.m_id == ACTION_GESTURE_END)
++    {
++      const auto submitted = std::chrono::steady_clock::now();
++      SendClick();
++      if (m_action && m_action->infoCode == PLAYER_PROGRESS && m_touchSeekAt)
++      {
++        const auto now = std::chrono::steady_clock::now();
++        const auto total = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() - m_touchSeekAt;
++        const auto submit = std::chrono::duration_cast<std::chrono::milliseconds>(now - submitted).count();
++        CLog::Log(LOGINFO, "Kodi iOS seek: touch {} ms, {} moves, submit {} ms", total, m_touchSeekMoves, submit);
++      }
++    }
++    if (event.m_id == ACTION_GESTURE_ABORT)
++      m_pendingSeekAt = 0;
++    m_touchSeekAt = 0;
+     CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, 0, GetParentID());
+     SendWindowMessage(msg);
+     return EVENT_RESULT_HANDLED;
+diff --git a/xbmc/guilib/GUISliderControl.h b/xbmc/guilib/GUISliderControl.h
+index eacf51d..2de0d66 100644
+--- a/xbmc/guilib/GUISliderControl.h
++++ b/xbmc/guilib/GUISliderControl.h
+@@ -139,7 +139,11 @@ protected:
+   int m_iInfoCode;
+   std::string m_textValue; ///< Allows overriding of the text value to be displayed (parent must update when the slider updates)
+   const SliderAction *m_action; ///< Allows the skin to configure the action of a click on the slider \sa SendClick
+-  bool m_dragging; ///< Whether we're in a (mouse/touch) drag operation or not - some actions are sent only on release.
++  bool m_dragging;
++  long long m_touchSeekAt{0};
++  unsigned int m_touchSeekMoves{0};
++  long long m_pendingSeekAt{0};
++  float m_pendingSeekPercent{0};
++  int m_pendingSeekFrom{-1};
+   ORIENTATION m_orientation;
+ };
+-
+diff --git a/xbmc/guilib/IOSScrub.h b/xbmc/guilib/IOSScrub.h
+new file mode 100644
+index 0000000..aee57fd
+--- /dev/null
++++ b/xbmc/guilib/IOSScrub.h
+@@ -0,0 +1,18 @@
++/*
++ *  Kodi iOS: the position a seek slider is dragged to (or holds until the seek lands), shared with the player info labels.
++ *  Header only. percent < 0 means nobody is scrubbing.
++ */
++#pragma once
++
++#include <atomic>
++
++namespace IOSScrub
++{
++inline std::atomic<float> percent{-1.0f};
++// True while the slider itself reads the real progress (its own "landed" check must not see the dragged value).
++inline bool sliderReading = false;
++inline bool Active()
++{
++  return !sliderReading && percent.load() >= 0.0f;
++}
++} // namespace IOSScrub
+diff --git a/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp b/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp
+index 3a8e672..6a9ddde 100644
+--- a/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp
++++ b/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp
+@@ -23,6 +23,7 @@
+ #include "guilib/GUIComponent.h"
+ #include "guilib/GUIDialog.h"
+ #include "guilib/GUIWindowManager.h"
++#include "guilib/IOSScrub.h"
+ #include "guilib/guiinfo/GUIInfo.h"
+ #include "guilib/guiinfo/GUIInfoHelper.h"
+ #include "guilib/guiinfo/GUIInfoLabels.h"
+@@ -83,12 +84,28 @@ std::string CPlayerGUIInfo::GetCurrentPlayTime(TIME_FORMAT format) const
+   return StringUtils::SecondsToTimeString(std::lrint(GetPlayTime()), format);
+ }
+ 
++// Kodi iOS: while a seek slider is dragged (or waits for its seek to land) these follow the finger, to the second.
++static bool ScrubTimes(int& target, int& now, int& total)
++{
++  if (!IOSScrub::Active())
++    return false;
++  total = static_cast<int>(std::lrint(g_application.GetTotalTime()));
++  if (total <= 0)
++    return false;
++  now = static_cast<int>(std::lrint(g_application.GetTime()));
++  target = static_cast<int>(std::lrint(total * std::min(100.0f, IOSScrub::percent.load()) / 100.0f));
++  return true;
++}
++
+ std::string CPlayerGUIInfo::GetCurrentPlayTimeRemaining(TIME_FORMAT format) const
+ {
+   if (format == TIME_FORMAT_GUESS && GetTotalPlayTime() >= 3600)
+     format = TIME_FORMAT_HH_MM_SS;
+ 
+   int iTimeRemaining = GetPlayTimeRemaining();
++  int scrubTarget = 0, scrubNow = 0, scrubTotal = 0;
++  if (ScrubTimes(scrubTarget, scrubNow, scrubTotal))
++    iTimeRemaining = scrubTotal - scrubTarget;
+   if (iTimeRemaining)
+     return StringUtils::SecondsToTimeString(iTimeRemaining, format);
+ 
+@@ -167,6 +184,9 @@ bool CPlayerGUIInfo::GetLabel(std::string& value, const CFileItem *item, int con
+     case PLAYER_SEEKOFFSET:
+     {
+       int lastSeekOffset = CServiceBroker::GetDataCacheCore().GetSeekOffSet();
++      int scrubTarget = 0, scrubNow = 0, scrubTotal = 0;
++      if (ScrubTimes(scrubTarget, scrubNow, scrubTotal))
++        lastSeekOffset = (scrubTarget - scrubNow) * 1000;
+       std::string seekOffset = StringUtils::SecondsToTimeString(
+           std::abs(lastSeekOffset / 1000), static_cast<TIME_FORMAT>(info.GetData1()));
+       if (lastSeekOffset < 0)
+@@ -176,7 +196,7 @@ bool CPlayerGUIInfo::GetLabel(std::string& value, const CFileItem *item, int con
+       return true;
+     }
+     case PLAYER_PROGRESS:
+-      value = std::to_string(std::lrintf(g_application.GetPercentage()));
++      value = std::to_string(std::lrintf(IOSScrub::Active() ? IOSScrub::percent.load() : g_application.GetPercentage()));
+       return true;
+     case PLAYER_PROGRESS_CACHE:
+       value = std::to_string(std::lrintf(g_application.GetCachePercentage()));
+@@ -258,8 +278,19 @@ bool CPlayerGUIInfo::GetLabel(std::string& value, const CFileItem *item, int con
+       return true;
+     }
+     case PLAYER_SEEKTIME:
+-      value = GetCurrentSeekTime(static_cast<TIME_FORMAT>(info.GetData1()));
++    {
++      int scrubTarget = 0, scrubNow = 0, scrubTotal = 0;
++      if (ScrubTimes(scrubTarget, scrubNow, scrubTotal))
++      {
++        TIME_FORMAT format = static_cast<TIME_FORMAT>(info.GetData1());
++        if (format == TIME_FORMAT_GUESS && scrubTotal >= 3600)
++          format = TIME_FORMAT_HH_MM_SS;
++        value = StringUtils::SecondsToTimeString(scrubTarget, format);
++      }
++      else
++        value = GetCurrentSeekTime(static_cast<TIME_FORMAT>(info.GetData1()));
+       return true;
++    }
+     case PLAYER_SEEKSTEPSIZE:
+     {
+       int seekSize = m_appPlayer->GetSeekHandler().GetSeekSize();
+@@ -366,7 +397,7 @@ bool CPlayerGUIInfo::GetInt(int& value, const CGUIListItem *gitem, int contextWi
+       value = static_cast<int>(m_appVolume->GetVolumePercent());
+       return true;
+     case PLAYER_PROGRESS:
+-      value = std::lrintf(g_application.GetPercentage());
++      value = std::lrintf(IOSScrub::Active() ? IOSScrub::percent.load() : g_application.GetPercentage());
+       return true;
+     case PLAYER_PROGRESS_CACHE:
+       value = std::lrintf(g_application.GetCachePercentage());
+@@ -497,7 +528,7 @@ bool CPlayerGUIInfo::GetBool(bool& value, const CGUIListItem *gitem, int context
+       return true;
+     }
+     case PLAYER_SEEKING:
+-      value = m_appPlayer->GetSeekHandler().InProgress();
++      value = IOSScrub::Active() || m_appPlayer->GetSeekHandler().InProgress();
+       return true;
+     case PLAYER_HASPERFORMEDSEEK:
+     {
+
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayerVideo.cpp b/xbmc/cores/VideoPlayer/VideoPlayerVideo.cpp
+--- a/xbmc/cores/VideoPlayer/VideoPlayerVideo.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayerVideo.cpp
+@@ -456,6 +456,7 @@
+     else if (pMsg->IsType(CDVDMsg::GENERAL_FLUSH)) // private message sent by (CVideoPlayerVideo::Flush())
+     {
+       bool sync = std::static_pointer_cast<CDVDMsgBool>(pMsg)->m_value;
++      m_seekFrameAt = std::chrono::steady_clock::now();
+       if(m_pVideoCodec)
+         m_pVideoCodec->Reset();
+
+@@ -947,6 +948,12 @@
+     return OUTPUT_DROPPED;
+   }
+
++  if (m_seekFrameAt != std::chrono::steady_clock::time_point{})
++  {
++    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - m_seekFrameAt).count();
++    CLog::Log(LOGINFO, "Kodi iOS seek: first decoded picture queued {} ms after video flush", elapsed);
++    m_seekFrameAt = {};
++  }
+   return OUTPUT_NORMAL;
+ }
+
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayerVideo.h b/xbmc/cores/VideoPlayer/VideoPlayerVideo.h
+--- a/xbmc/cores/VideoPlayer/VideoPlayerVideo.h
++++ b/xbmc/cores/VideoPlayer/VideoPlayerVideo.h
+@@ -7,6 +7,7 @@
+  */
+
+ #pragma once
++#include <chrono>
+
+ #include "DVDClock.h"
+ #include "DVDCodecs/Video/DVDVideoCodec.h"
+@@ -140,5 +141,6 @@
+   CRenderManager& m_renderManager;
+   VideoPicture m_picture;
+
++  std::chrono::steady_clock::time_point m_seekFrameAt{};
+   EOutputState m_outputSate;
+ };
+diff --git a/xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp b/xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
+index d1c8e31..411c653 100644
+--- a/xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
++++ b/xbmc/video/dialogs/GUIDialogSubtitleSettings.cpp
+@@ -138,5 +138,9 @@ std::string CGUIDialogSubtitleSettings::BrowseForSubtitle()
+     strPath = dynPath;
+   }
+
++  // A streamed movie URL is not a browsable folder. Its HTTP parent can block the GUI.
++  if (URIUtils::IsHTTP(strPath))
++    strPath.clear();
++
+   std::string strMask =
+       ".utf|.utf8|.utf-8|.sub|.srt|.smi|.rt|.txt|.ssa|.aqt|.jss|.ass|.vtt|.idx|.zip|.sup";
+diff --git a/xbmc/guilib/GUIKeyboardFactory.cpp b/xbmc/guilib/GUIKeyboardFactory.cpp
+index fbf7a22..c9e7c96 100644
+--- a/xbmc/guilib/GUIKeyboardFactory.cpp
++++ b/xbmc/guilib/GUIKeyboardFactory.cpp
+@@ -94,7 +94,9 @@ bool CGUIKeyboardFactory::ShowAndGetInput(std::string& aTextString,
+   useKodiKeyboard = CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
+       CSettings::SETTING_INPUT_TVOSUSEKODIKEYBOARD);
+ #else
+-  useKodiKeyboard = CDarwinEmbedKeyboard::hasExternalKeyboard();
++  // Kodi iOS (ISSUE-162): always the iPhone's own keyboard. A paired keyboard types into the same native field;
++  // iOS can report one (GCKeyboard) with none attached, which brought up the skin's on-screen keyboard.
++  useKodiKeyboard = false;
+ #endif // defined(TARGET_DARWIN_TVOS)
+ #endif
+ 
+diff --git a/xbmc/dialogs/GUIDialogNumeric.cpp b/xbmc/dialogs/GUIDialogNumeric.cpp
+--- a/xbmc/dialogs/GUIDialogNumeric.cpp
++++ b/xbmc/dialogs/GUIDialogNumeric.cpp
+@@ -11,6 +11,7 @@
+ #include "ServiceBroker.h"
+ #include "XBDateTime.h"
+ #include "guilib/GUIComponent.h"
++#include "guilib/GUIKeyboardFactory.h"
+ #include "guilib/GUILabelControl.h"
+ #include "guilib/GUIWindowManager.h"
+ #include "guilib/LocalizeStrings.h"
+@@ -533,6 +534,22 @@
+ 
+ bool CGUIDialogNumeric::ShowAndGetNumber(std::string& strInput, const std::string &strHeading, unsigned int iAutoCloseTimeoutMs /* = 0 */, bool bSetHidden /* = false */)
+ {
++#if defined(TARGET_DARWIN_EMBEDDED)
++  // Kodi-iOS: numbers and PINs are typed on the iPhone's own keyboard, not Kodi's number pad (roadmap 2.5).
++  {
++    std::string typed = strInput;
++    if (!CGUIKeyboardFactory::ShowAndGetInput(typed, CVariant{strHeading}, false, bSetHidden, iAutoCloseTimeoutMs))
++      return false;
++    std::string digits;
++    for (char c : typed)
++      if (c >= '0' && c <= '9')
++        digits += c;
++    if (digits.empty())
++      return false;
++    strInput = digits;
++    return true;
++  }
++#endif
+   // Prompt user for password input
+   CGUIDialogNumeric *pDialog = CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIDialogNumeric>(WINDOW_DIALOG_NUMERIC);
+   pDialog->SetHeading( strHeading );
+@@ -633,12 +650,17 @@
+   if (!bVerifyInput)
+     strInput = strToVerify;
+ 
++#if defined(TARGET_DARWIN_EMBEDDED)
++  // Kodi-iOS: PINs on the iPhone's own keyboard, hidden (roadmap 2.5).
++  if (!CGUIKeyboardFactory::ShowAndGetInput(strInput, CVariant{dlgHeading}, false, true))
++#else
+   pDialog->SetMode(INPUT_PASSWORD, strInput);
+   pDialog->Open();
+ 
+   strInput = pDialog->GetOutputString();
+ 
+   if (!pDialog->IsConfirmed() || pDialog->IsCanceled())
++#endif
+   {
+     // user canceled out
+     strToVerify = "";
+diff --git a/xbmc/settings/dialogs/GUIDialogSettingsBase.cpp b/xbmc/settings/dialogs/GUIDialogSettingsBase.cpp
+--- a/xbmc/settings/dialogs/GUIDialogSettingsBase.cpp
++++ b/xbmc/settings/dialogs/GUIDialogSettingsBase.cpp
+@@ -664,7 +664,12 @@
+     std::string indentation;
+     for (int index = 1; index < parentLevels; index++)
+       indentation.append("  ");
++#if defined(TARGET_DARWIN_EMBEDDED)
++    // Kodi-iOS: sub-settings sit in their group like iOS rows, without the "- " prefix (owner, roadmap 2.4).
++    label = indentation + label;
++#else
+     label = StringUtils::Format(g_localizeStrings.Get(168), indentation, label);
++#endif
+   }
+ 
+   // create the proper controls
+diff --git a/tools/depends/target/ffmpeg/Makefile b/tools/depends/target/ffmpeg/Makefile
+--- a/tools/depends/target/ffmpeg/Makefile
++++ b/tools/depends/target/ffmpeg/Makefile
+@@ -1,6 +1,6 @@
+ -include ../../Makefile.include
+ include FFMPEG-VERSION
+-DEPS = FFMPEG-VERSION Makefile ../../download-files.include
++DEPS = FFMPEG-VERSION Makefile ../../download-files.include kodi-ios-mkv-skip-attachments.patch
+ 
+ BUILD_TYPE = Release
+ ifeq ($(DEBUG_BUILD),yes)
+@@ -42,6 +42,7 @@
+ 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)
+ 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)/build
+ 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
++	cd $(PLATFORM); patch -p1 -i ../kodi-ios-mkv-skip-attachments.patch
+ 	cd $(PLATFORM); cp ../CMakeLists.txt ./
+ 	cd $(PLATFORM)/build; $(CMAKE) $(CMAKE_ARGS) ..
+ 
+diff --git a/tools/depends/target/ffmpeg/kodi-ios-mkv-skip-attachments.patch b/tools/depends/target/ffmpeg/kodi-ios-mkv-skip-attachments.patch
+new file mode 100644
+--- /dev/null
++++ b/tools/depends/target/ffmpeg/kodi-ios-mkv-skip-attachments.patch
+@@ -0,0 +1,23 @@
++diff --git a/libavformat/matroskadec.c b/libavformat/matroskadec.c
++--- a/libavformat/matroskadec.c
+++++ b/libavformat/matroskadec.c
++@@ -651,7 +651,9 @@
++     { MATROSKA_ID_FILEUID,      EBML_UINT, 0, 0, offsetof(MatroskaAttachment, uid) },
++     { MATROSKA_ID_FILENAME,     EBML_UTF8, 0, 0, offsetof(MatroskaAttachment, filename) },
++     { MATROSKA_ID_FILEMIMETYPE, EBML_STR,  0, 0, offsetof(MatroskaAttachment, mime) },
++-    { MATROSKA_ID_FILEDATA,     EBML_BIN,  0, 0, offsetof(MatroskaAttachment, bin) },
+++    /* Kodi iOS: AirPlay never uses attached files (fonts, covers). Skipping the data seeks past it instead of
+++     * downloading it over the network before the first picture (anime releases carry 10-30 MB of fonts). */
+++    { MATROSKA_ID_FILEDATA,     EBML_NONE },
++     { MATROSKA_ID_FILEDESC,     EBML_UTF8, 0, 0, offsetof(MatroskaAttachment, description) },
++     CHILD_OF(matroska_attachments)
++ };
++@@ -3406,7 +3408,7 @@
++     for (j = 0; j < attachments_list->nb_elem; j++) {
++         if (!(attachments[j].filename && attachments[j].mime &&
++               attachments[j].bin.data && attachments[j].bin.size > 0)) {
++-            av_log(matroska->ctx, AV_LOG_ERROR, "incomplete attachment\n");
+++            av_log(matroska->ctx, AV_LOG_DEBUG, "attachment data skipped\n");
++         } else {
++             AVStream *st = avformat_new_stream(s, NULL);
++             if (!st)
+diff --git a/xbmc/guilib/listproviders/DirectoryProvider.cpp b/xbmc/guilib/listproviders/DirectoryProvider.cpp
+--- a/xbmc/guilib/listproviders/DirectoryProvider.cpp
++++ b/xbmc/guilib/listproviders/DirectoryProvider.cpp
+@@ -303,6 +303,18 @@
+          (std::find(m_itemTypes.begin(), m_itemTypes.end(), InfoTagType::AUDIO) == m_itemTypes.end())))
+       return;
+ 
++#if defined(TARGET_DARWIN_EMBEDDED)
++    // Kodi-iOS (performance 1D.1/1D.2): every plugin row of Home (a Python start each, 11-17 of them) was fetched
++    // again whenever a video started, stopped or the library changed, at the busiest moment of opening a video.
++    // Plugin rows keep their items; only the watch add-on's own rows (Continue Watching, Up Next, library) refresh,
++    // and not when playback starts. Its cached route (action=cached) carries the TMDb Helper rows: those stay.
++    if (StringUtils::StartsWithNoCase(m_currentUrl, "plugin://") &&
++        (!StringUtils::StartsWithNoCase(m_currentUrl, "plugin://plugin.video.kodi.ios.watch/") ||
++         m_currentUrl.find("action=cached") != std::string::npos ||
++         ((flag & ANNOUNCEMENT::Player) && message != "OnStop")))
++      return;
++#endif
++
+     if (flag & ANNOUNCEMENT::Player)
+     {
+       if (message == "OnPlay" || message == "OnResume" || message == "OnStop")
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/YUV2RGBShaderGLES.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/YUV2RGBShaderGLES.cpp
+index 63e4d30..4d8bfdb 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/YUV2RGBShaderGLES.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/YUV2RGBShaderGLES.cpp
+@@ -15,9 +15,17 @@
+ #include "utils/GLUtils.h"
+ #include "utils/log.h"
+ 
++#include <atomic>
+ #include <sstream>
+ #include <string>
+ 
++// Kodi iOS (DEC-039 V2): Saturation from the Picture menu, -50..+50 (0 = as the video is). Set by the
++// SetVideoSaturation(n) built-in (PlayerBuiltins.cpp); read here every frame, so a change shows at once.
++namespace KODI_IOS
++{
++extern std::atomic<int> g_videoSaturation;
++}
++
+ using namespace Shaders::GLES;
+ 
+ //////////////////////////////////////////////////////////////////////
+@@ -116,6 +124,23 @@ bool BaseYUV2RGBGLSLShader::OnEnabled()
+       .SetDestinationLimitedRange(!m_convertFullRange);
+ 
+   Matrix4 yuvMat = m_convMatrix.GetYuvMat();
++  // Kodi iOS (DEC-039 V2): saturation in RGB after the YUV conversion, keeping each pixel's BT.709 luma:
++  // rgb' = k * rgb + (1 - k) * luma(rgb). Folded into the matrix (column-major for GL: yuvMat[column][row]),
++  // so it works for every source format and bit depth without changing the shader source.
++  const int saturation = KODI_IOS::g_videoSaturation.load(std::memory_order_relaxed);
++  if (saturation != 0)
++  {
++    const float k = 1.0f + static_cast<float>(saturation) / 100.0f;
++    const float w[3] = {0.2126f, 0.7152f, 0.0722f};
++    for (int c = 0; c < 4; ++c)
++    {
++      const float r = yuvMat[c][0], g = yuvMat[c][1], b = yuvMat[c][2];
++      const float luma = (1.0f - k) * (w[0] * r + w[1] * g + w[2] * b);
++      yuvMat[c][0] = k * r + luma;
++      yuvMat[c][1] = k * g + luma;
++      yuvMat[c][2] = k * b + luma;
++    }
++  }
+   glUniformMatrix4fv(m_hYuvMat, 1, GL_FALSE, yuvMat.ToRaw());
+   glUniformMatrix4fv(m_hProj,  1, GL_FALSE, m_proj);
+   glUniformMatrix4fv(m_hModel, 1, GL_FALSE, m_model);
+diff --git a/xbmc/interfaces/builtins/PlayerBuiltins.cpp b/xbmc/interfaces/builtins/PlayerBuiltins.cpp
+index 18c84ed..0fc18c2 100644
+--- a/xbmc/interfaces/builtins/PlayerBuiltins.cpp
++++ b/xbmc/interfaces/builtins/PlayerBuiltins.cpp
+@@ -41,6 +41,8 @@
+ #include "video/VideoUtils.h"
+ #include "video/guilib/VideoSelectActionProcessor.h"
+ 
++#include <atomic>
++#include <cstdlib>
+ #include <math.h>
+ 
+ #ifdef HAS_OPTICAL_DRIVE
+@@ -856,6 +858,28 @@ static int SubtitleShiftDown(const std::vector<std::string>& params)
+ ///
+ 
+ // clang-format off
++// Kodi iOS (DEC-039 V2): the Picture menu's Saturation, -50..+50; YUV2RGBShaderGLES.cpp applies it.
++namespace KODI_IOS
++{
++std::atomic<int> g_videoSaturation{0};
++}
++
++/*! \brief Set the video saturation (Kodi iOS Picture menu).
++ *  \param params The parameters.
++ *  \details params[0] = -50..+50 (0 = as the video is).
++ */
++static int SetVideoSaturation(const std::vector<std::string>& params)
++{
++  int value = std::atoi(params[0].c_str());
++  if (value < -50)
++    value = -50;
++  if (value > 50)
++    value = 50;
++  KODI_IOS::g_videoSaturation.store(value, std::memory_order_relaxed);
++  CLog::Log(LOGINFO, "Kodi iOS picture: saturation {:+d}", value);
++  return 0;
++}
++
+ CBuiltins::CommandMap CPlayerBuiltins::GetOperations() const
+ {
+   return {
+@@ -868,6 +892,7 @@ CBuiltins::CommandMap CPlayerBuiltins::GetOperations() const
+            {"queuemedia",          {"Queue the specified media in video or music playlist", 1, QueueMedia}},
+            {"playwith",            {"Play the selected item with the specified core", 1, PlayWith}},
+            {"seek",                {"Performs a seek in seconds on the current playing media file", 1, Seek}},
++           {"setvideosaturation",  {"Kodi iOS: set the video saturation (-50..50)", 1, SetVideoSaturation}},
+            {"subtitleshiftup",     {"Shift up the subtitle position", 0, SubtitleShiftUp}},
+            {"subtitleshiftdown",   {"Shift down the subtitle position", 0, SubtitleShiftDown}},
+          };
+diff --git a/xbmc/filesystem/CurlFile.cpp b/xbmc/filesystem/CurlFile.cpp
+index ec78006..077f280 100644
+--- a/xbmc/filesystem/CurlFile.cpp
++++ b/xbmc/filesystem/CurlFile.cpp
+@@ -287,7 +287,10 @@ bool CCurlFile::CReadState::Seek(int64_t pos)
+     int len = m_buffer.getMaxReadSize();
+     m_filePos += len;
+     m_buffer.SkipBytes(len);
+-    if (FillBuffer(m_bufferSize) != FILLBUFFER_OK)
++    // Kodi-iOS (a hang on Stop): this waited for 32 KB without end and never asked whether the video
++    // was stopped. A server that still sends a few bytes a second held the whole app for minutes.
++    // After 2 s the caller asks the server anew from the new place, as for any longer jump.
++    if (FillBuffer(m_bufferSize, 2000ms) != FILLBUFFER_OK)
+     {
+       if(!m_buffer.SkipBytes(-len))
+         CLog::Log(LOGERROR,
+@@ -1677,9 +1680,10 @@ ssize_t CCurlFile::CReadState::Read(void* lpBuf, size_t uiBufSize)
+ }
+ 
+ /* use to attempt to fill the read buffer up to requested number of bytes */
+-int8_t CCurlFile::CReadState::FillBuffer(unsigned int want)
++int8_t CCurlFile::CReadState::FillBuffer(unsigned int want, std::chrono::milliseconds limit)
+ {
+   int retry = 0;
++  const XbmcThreads::EndTime<> endFill{limit};
+   fd_set fdread;
+   fd_set fdwrite;
+   fd_set fdexcep;
+@@ -1691,6 +1695,13 @@ int8_t CCurlFile::CReadState::FillBuffer(unsigned int want)
+     if (m_cancelled)
+       return FILLBUFFER_NO_DATA;
+ 
++    if (limit > 0ms && endFill.IsTimePast())
++    {
++      CLog::Log(LOGINFO, "Kodi iOS jump: only {} of {} bytes came in {} ms, asking the server anew",
++                m_buffer.getMaxReadSize(), want, limit.count());
++      return FILLBUFFER_NO_DATA;
++    }
++
+     /* if there is data in overflow buffer, try to use that first */
+     if (m_overflowSize)
+     {
+diff --git a/xbmc/filesystem/CurlFile.h b/xbmc/filesystem/CurlFile.h
+index 88f2923..294dddf 100644
+--- a/xbmc/filesystem/CurlFile.h
++++ b/xbmc/filesystem/CurlFile.h
+@@ -12,6 +12,7 @@
+ #include "utils/HttpHeader.h"
+ #include "utils/RingBuffer.h"
+ 
++#include <chrono>
+ #include <map>
+ #include <string>
+ 
+@@ -130,7 +131,9 @@ namespace XFILE
+           bool Seek(int64_t pos);
+           ssize_t Read(void* lpBuf, size_t uiBufSize);
+           bool ReadString(char *szLine, int iLineLength);
+-          int8_t FillBuffer(unsigned int want);
++          // Kodi-iOS: limit = give up after this long, however little has come; zero = no limit
++          int8_t FillBuffer(unsigned int want,
++                            std::chrono::milliseconds limit = std::chrono::milliseconds::zero());
+           void SetReadBuffer(const void* lpBuf, int64_t uiBufSize);
+ 
+           void SetResume(void);
+diff --git a/xbmc/guilib/GUIWindowManager.cpp b/xbmc/guilib/GUIWindowManager.cpp
+index a43e23f..397ba6a 100644
+--- a/xbmc/guilib/GUIWindowManager.cpp
++++ b/xbmc/guilib/GUIWindowManager.cpp
+@@ -666,10 +666,13 @@ void CGUIWindowManager::Remove(int id)
+                                          m_windowHistory.end(),
+                                          [id](int winId){ return winId == id; }),
+                           m_windowHistory.end());
++    const size_t shown = m_activeDialogs.size();
+     m_activeDialogs.erase(std::remove_if(m_activeDialogs.begin(),
+                                          m_activeDialogs.end(),
+                                          [window](CGUIWindow* w){ return w == window; }),
+                           m_activeDialogs.end());
++    if (m_activeDialogs.size() != shown)
++      m_dialogTaken = true;
+     m_mapWindows.erase(it);
+   }
+   else
+@@ -1212,6 +1215,12 @@ void CGUIWindowManager::Process(unsigned int currentTime)
+ 
+   m_dirtyregions.clear();
+ 
++  if (m_dialogTaken)
++  {
++    m_dialogTaken = false;
++    MarkDirty();
++  }
++
+   CGUIWindow* pWindow = GetWindow(GetActiveWindow());
+   if (pWindow)
+     pWindow->DoProcess(currentTime, m_dirtyregions);
+@@ -1479,10 +1488,15 @@ void CGUIWindowManager::DeInitialize()
+ void CGUIWindowManager::RemoveDialog(int id)
+ {
+   std::unique_lock<CCriticalSection> lock(CServiceBroker::GetWinSystem()->GetGfxContext());
++  const size_t shown = m_activeDialogs.size();
+   m_activeDialogs.erase(std::remove_if(m_activeDialogs.begin(),
+                                        m_activeDialogs.end(),
+                                        [id](CGUIWindow* dialog) { return dialog->GetID() == id; }),
+                          m_activeDialogs.end());
++  // Kodi-iOS: a Python dialog is no CGUIDialog, so nobody asked for a picture without it and it stayed
++  // on a still page. Only noted here (any thread, under the lock); Process() asks on Kodi's own thread.
++  if (m_activeDialogs.size() != shown)
++    m_dialogTaken = true;
+ }
+ 
+ bool CGUIWindowManager::HasModalDialog(bool ignoreClosing) const
+diff --git a/xbmc/guilib/GUIWindowManager.h b/xbmc/guilib/GUIWindowManager.h
+index 5930693..715dc14 100644
+--- a/xbmc/guilib/GUIWindowManager.h
++++ b/xbmc/guilib/GUIWindowManager.h
+@@ -283,4 +283,5 @@ private:
+ 
+   CDirtyRegionList m_dirtyregions;
+   CDirtyRegionTracker m_tracker;
++  bool m_dialogTaken{false}; // Kodi-iOS: a dialog left the screen since the last Process()
+ };

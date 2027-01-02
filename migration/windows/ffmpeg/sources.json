@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "note": "For 1.6, not used by any build yet. Every source of our own small ffmpeg.exe (build-ffmpeg.sh): one fixed version each. An archive is pinned by its sha256, a git source by its full commit, which git checks itself. 'said_by' is where the number was read on 2026-12-31; the first build, the same day, took every one of them and found each number right. ffmpeg stays on the version the app ships today (9.0.2), because our code reads its words.",
+ "sources": [
+  {"id": "ffmpeg", "version": "9.0.2", "licence": "GPL-3.0-or-later as built here (--enable-gpl --enable-version3), as the one of 1.5", "git": "https://github.com/FFmpeg/FFmpeg.git", "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8", "said_by": "tag n9.0.2"},
+  {"id": "x264", "version": "r3223", "licence": "GPL-2.0-or-later", "git": "https://code.videolan.org/videolan/x264.git", "commit": "0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee", "said_by": "branch master; the same one as in the ffmpeg.exe of 1.5"},
+  {"id": "dav1d", "version": "1.6.0", "licence": "BSD-2-Clause", "url": "https://code.videolan.org/videolan/dav1d/-/archive/1.6.0/dav1d-1.6.0.tar.bz2", "sha256": "5df52713ac44bb3465aa423ff6000974a783ff09d6b0bff4099488ea30bdc061", "said_by": "Homebrew"},
+  {"id": "zimg", "version": "3.0.6", "licence": "WTFPL", "git": "https://github.com/sekrit-twc/zimg.git", "commit": "f819b14e8f39d1282400b0d9543e8ef73c1b2bbd", "submodules": true, "said_by": "tag release-3.0.6"},
+  {"id": "zlib", "version": "1.4", "licence": "Zlib", "url": "https://zlib.net/zlib-1.4.tar.gz", "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584", "said_by": "Homebrew"},
+  {"id": "freetype", "version": "2.15.0", "licence": "FTL", "url": "https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz", "sha256": "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5", "said_by": "Homebrew"},
+  {"id": "fribidi", "version": "1.0.18", "licence": "LGPL-2.1-or-later", "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz", "sha256": "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f", "said_by": "Homebrew"},
+  {"id": "harfbuzz", "version": "15.2.0", "licence": "MIT", "url": "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz", "sha256": "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb", "said_by": "Homebrew"},
+  {"id": "libass", "version": "0.17.5", "licence": "ISC", "url": "https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz", "sha256": "2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc", "said_by": "Homebrew"},
+  {"id": "nv-codec-headers", "version": "13.0.19.1", "licence": "MIT", "git": "https://github.com/FFmpeg/nv-codec-headers.git", "commit": "88fee5c37318c991a8762d423530f91681e32e3a", "said_by": "tag n13.0.19.1; 13.1 would ask for a newer NVIDIA driver"},
+  {"id": "amf-headers", "version": "1.5.2", "licence": "MIT", "git": "https://github.com/GPUOpen-LibrariesAndSDKs/AMF.git", "commit": "eadd00804d5f7e5cd8c85d540073198312870776", "only": "amf/public/include", "said_by": "tag v1.5.2; FFmpeg 9.0.2 asks for 1.5.2 or newer"},
+  {"id": "libvpl", "version": "2.18.0", "licence": "MIT", "git": "https://github.com/intel/libvpl.git", "commit": "614c133fb0996eb3058af8ad297cbe7c8db01b31", "said_by": "tag v2.18.0"}
+ ]
+}

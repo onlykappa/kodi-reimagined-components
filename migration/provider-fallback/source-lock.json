@@ -1,0 +1,468 @@
+{
+  "schema": 1,
+  "mirror_base": "https://github.com/onlykappa/kodi-reimagined-components/releases/download/provider-sources-1",
+  "purpose": "Headless fallback sources for the existing automatic movie/TV picker; no replacement UI, account state, repositories or native engines.",
+  "roots": [
+    "plugin.video.jacktook",
+    "plugin.video.pov",
+    "script.module.magneto",
+    "plugin.video.otaku",
+    "plugin.video.prism"
+  ],
+  "core_dependencies": [
+    "xbmc.python",
+    "xbmc.addon"
+  ],
+  "policy": {
+    "reuse_existing_modules_if_minimum_dependencies_satisfied": true,
+    "disable_new_background_services": true,
+    "required_service_exceptions": [],
+    "preserve_upstream_licences_and_headers": true,
+    "no_device_verification_claim": true
+  },
+  "packages": [
+    {
+      "id": "plugin.video.jacktook",
+      "repo": "Sam-Max/repository.jacktook",
+      "commit": "4d0722118a2b1735ecb6a11d70ac9b3f82eb45bc",
+      "url": "https://raw.githubusercontent.com/Sam-Max/repository.jacktook/4d0722118a2b1735ecb6a11d70ac9b3f82eb45bc/repo/zips/plugin.video.jacktook/plugin.video.jacktook-1.24.0.zip",
+      "sha256": "171502394e602d6355fe5dc7fd30ebdc7cc5a1a710e1ca4e8a139bb84690395d",
+      "version": "1.24.0",
+      "license": "GPL-2.0-only",
+      "install": "app",
+      "remove_services": true
+    },
+    {
+      "id": "script.jacktook.radar",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": true,
+      "repo": "Sam-Max/repository.jacktook",
+      "commit": "4d0722118a2b1735ecb6a11d70ac9b3f82eb45bc",
+      "url": "https://raw.githubusercontent.com/Sam-Max/repository.jacktook/4d0722118a2b1735ecb6a11d70ac9b3f82eb45bc/repo/zips/script.jacktook.radar/script.jacktook.radar-0.1.0.zip",
+      "sha256": "acc7ffd5d86897a9b36a68d3ed6df7e9f8b8fef1777adb08a1315799eea05a9a",
+      "version": "0.1.0"
+    },
+    {
+      "id": "plugin.video.pov",
+      "repo": "kodifitzwell/repo",
+      "commit": "dcc953a0cbbefbab8fae6c48abcc3d641e4ab85f",
+      "url": "https://raw.githubusercontent.com/kodifitzwell/repo/dcc953a0cbbefbab8fae6c48abcc3d641e4ab85f/plugin.video.pov/plugin.video.pov-6.12.14.zip",
+      "sha256": "818ec32fd4859263ac98594c5fc755b526e9af68f80fb22e0fc758ab35fa0cf2",
+      "version": "6.12.14",
+      "license": "GNU GENERAL PUBLIC LICENSE. Version 3, 29 June 2007",
+      "install": "app",
+      "remove_services": true,
+      "profile_copy": true
+    },
+    {
+      "id": "script.module.magneto",
+      "repo": "kodifitzwell/repo",
+      "commit": "2c8390c6e65213853a862a00044597946b946132",
+      "url": "https://raw.githubusercontent.com/kodifitzwell/repo/2c8390c6e65213853a862a00044597946b946132/script.module.magneto/script.module.magneto-6.11.01.zip",
+      "sha256": "815e862ed661cc0350dfccadf1b9a7a0120805f878004398fe0e3e20557958a9",
+      "upstream_sha256": "c2dabb04a1ab8eda8307f12333f747bede00e481ba7cb9ef4905d2d59ac9e418",
+      "vendored_note": "Upstream (kodifitzwell/repo) answered 404 on 2026-11-24. This archive was rebuilt from the reviewed tree that shipped in build 679 (bytecode left out, services already disabled as remove_services does, entries in sorted order with fixed dates and no compression). The pinned sha256 is that archive; its copy is the release provider-sources-1 (mirror_base). upstream_sha256 is the original archive. The build 679 pin (from_ipa) was dropped on 2026-12-09 so that old build can be deleted.",
+      "version": "6.11.01",
+      "license": "GNU GENERAL PUBLIC LICENSE. Version 3, 29 June 2007",
+      "install": "app",
+      "remove_services": false,
+      "original_pin": {
+        "repository": "kodifitzwell/repo",
+        "commit": "2c8390c6e65213853a862a00044597946b946132",
+        "url": "https://raw.githubusercontent.com/kodifitzwell/repo/2c8390c6e65213853a862a00044597946b946132/script.module.magneto/script.module.magneto-6.11.01.zip",
+        "sha256": "c2dabb04a1ab8eda8307f12333f747bede00e481ba7cb9ef4905d2d59ac9e418"
+      },
+      "provenance": "Rebuilt from the tree that shipped in build 679 (see vendored_note); the bytes match sha256 but differ from original_pin; source and redistribution review pending."
+    },
+    {
+      "id": "plugin.video.otaku",
+      "repo": "Goldenfreddy0703/repository.otaku",
+      "commit": "042a5b60b495247fd6ea8de62fff7ff7e31e7f4b",
+      "url": "https://raw.githubusercontent.com/Goldenfreddy0703/repository.otaku/042a5b60b495247fd6ea8de62fff7ff7e31e7f4b/repo/zips/plugin.video.otaku/plugin.video.otaku-5.3.6.zip",
+      "sha256": "51ec33552e7cc3c77e365837f1e3074958a3c93f71134e0c4bab1253e6e66814",
+      "version": "5.3.6",
+      "license": "GPL-3.0",
+      "install": "app",
+      "remove_services": true
+    },
+    {
+      "id": "context.otaku",
+      "repo": "Goldenfreddy0703/repository.otaku",
+      "commit": "fcef5fc9673ed75e61c071b136b26663242f230d",
+      "url": "https://raw.githubusercontent.com/Goldenfreddy0703/repository.otaku/fcef5fc9673ed75e61c071b136b26663242f230d/repo/zips/context.otaku/context.otaku-1.0.35.zip",
+      "sha256": "0207bff39dbbcbfe3bfad0e835d893ab525683253fa01488797ea53b4314c4c7",
+      "version": "1.0.35",
+      "license": "GPL-3.0",
+      "install": "app",
+      "remove_services": false,
+      "hide_context_menus": true
+    },
+    {
+      "id": "plugin.video.prism",
+      "repo": "Goldenfreddy0703/repository.prism",
+      "commit": "84f879beee80343cc78feaae392a9fbcf2a66312",
+      "url": "https://raw.githubusercontent.com/Goldenfreddy0703/repository.prism/84f879beee80343cc78feaae392a9fbcf2a66312/repo/zips/plugin.video.prism/plugin.video.prism-5.2.5.zip",
+      "sha256": "6a04c83f46c4ffd89ff11727cb6f2558f18e78f266d8e295cf667051923031bf",
+      "version": "5.2.5",
+      "license": "GNU GENERAL PUBLIC LICENSE. Version 3, 29 June 2007",
+      "install": "app",
+      "remove_services": true
+    },
+    {
+      "id": "context.prism",
+      "repo": "Goldenfreddy0703/repository.prism",
+      "commit": "84f879beee80343cc78feaae392a9fbcf2a66312",
+      "url": "https://raw.githubusercontent.com/Goldenfreddy0703/repository.prism/84f879beee80343cc78feaae392a9fbcf2a66312/repo/zips/context.prism/context.prism-4.0.7.zip",
+      "sha256": "f92c7f7d66f153b58d8a632afaf89dfc9e0a70cd2549ddcdb0d1ab1c0113524c",
+      "version": "4.0.7",
+      "license": "GNU GENERAL PUBLIC LICENSE. Version 3, 29 June 2007",
+      "install": "app",
+      "remove_services": true,
+      "hide_context_menus": true
+    },
+    {
+      "version": "5.1.216",
+      "url": "https://raw.githubusercontent.com/Gujal00/smrzips/cbe5ac37f740b0e0f0ec1e50e1aed0e9244926c9/zips/script.module.resolveurl/script.module.resolveurl-5.1.216.zip",
+      "sha256": "27b56dbef19590506602dd207390b93fc2ff74ec6d69be21cc8bc9a654500ee6",
+      "id": "script.module.resolveurl",
+      "repo": "Gujal00/smrzips",
+      "commit": "cbe5ac37f740b0e0f0ec1e50e1aed0e9244926c9",
+      "license": "GPL-3.0-or-later (retained source headers)",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.requests",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.requests/script.module.requests-2.31.0.zip",
+      "sha256": "a5704f0fd7afb4154e1beea9b5f05a002bcd75fa581a1e5fd15ece39bf2bd38a",
+      "version": "2.31.0",
+      "license": "Apache-2.0",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.routing",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.routing/script.module.routing-0.2.3+matrix.1.zip",
+      "sha256": "dc9110ffd2a5022feffafb22a710cd95aabe5722c52004f347d3a274f67d00f9",
+      "version": "0.2.3+matrix.1",
+      "license": "GPL-3.0",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.beautifulsoup4",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.beautifulsoup4/script.module.beautifulsoup4-4.12.2.zip",
+      "sha256": "20e7e56c9f2575bc3977b7d1c875a4a56163b789a4c088a561d988f4c64fd3cd",
+      "version": "4.12.2",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.pyqrcode",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.pyqrcode/script.module.pyqrcode-1.2.1+matrix.4.zip",
+      "sha256": "3bd98699099b531ba8175a3822536927eeaac111d7cb9d12e1f0ed707b020899",
+      "version": "1.2.1+matrix.4",
+      "license": "BSD-3-Clause",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.unidecode",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.unidecode/script.module.unidecode-1.3.6.zip",
+      "sha256": "f66257736002b479f9e109259d691113412a7f2215139aa5534d795d8d6925a7",
+      "version": "1.3.6",
+      "license": "GPL-2.0-or-later",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.myconnpy",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.myconnpy/script.module.myconnpy-8.0.33.zip",
+      "sha256": "36370e904b9ed59dc96156e9d4d97e3de86b9b2d99880b3fac9f8c278aed249e",
+      "version": "8.0.33",
+      "license": "GPLv2",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.simplejson",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.simplejson/script.module.simplejson-3.19.1+matrix.1.zip",
+      "sha256": "7cf5d7000d9f07370f951a51e387b17ebcaf99d33341f376123dda1183858d19",
+      "version": "3.19.1+matrix.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.six",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.six/script.module.six-1.16.0+matrix.1.zip",
+      "sha256": "4197f7773f75ab9f16b3c920195acbb8b8b151b4b3c8c3e14fc4876e764e3860",
+      "version": "1.16.0+matrix.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.future",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.future/script.module.future-1.0.0+matrix.1.zip",
+      "sha256": "609ed33eec1ecef8b301e81909f6a089ce8ec017c9c08b711ca6603185fbc81f",
+      "version": "1.0.0+matrix.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.dateutil",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.dateutil/script.module.dateutil-2.8.2.zip",
+      "sha256": "4f264a82986bcdd6880a73a894b263a7750e3e4f2b27a0f511bf82347ac5b2db",
+      "version": "2.8.2",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.inputstreamhelper",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.inputstreamhelper/script.module.inputstreamhelper-0.8.6.zip",
+      "sha256": "326ff6182802c7fc3967df254823c84ba39eedacae03b1349eb4acafcb231801",
+      "version": "0.8.6",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.kodi-six",
+      "version": "0.1.3.1",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.kodi-six/script.module.kodi-six-0.1.3.1.zip",
+      "sha256": "236a7a912641805e146b605c8c29ef413d748ef3f4ddf8aa8c414717d9831383",
+      "license": "GPL v.3",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.certifi",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.certifi/script.module.certifi-2026.11.20.zip",
+      "sha256": "2cf3b84b5d9ba31c8e98d29231b9a3ebae9e9f9f6261a78fb99251b60eb1409e",
+      "version": "2026.11.20",
+      "license": "MPL-2.0",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.chardet",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.chardet/script.module.chardet-5.1.0.zip",
+      "sha256": "d5010fc55a9523d86a306ae9e6a8dea0e3248fe079b9ed37280fe86110cd766a",
+      "version": "5.1.0",
+      "license": "LGPL-2.1",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.idna",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.idna/script.module.idna-3.10.0.zip",
+      "sha256": "c4ff34dbfab2736e9214a374d331bd6f558d8b3fea8eb7902e210749509242b3",
+      "version": "3.10.0",
+      "license": "BSD-3-Clause",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.urllib3",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.urllib3/script.module.urllib3-2.2.3.zip",
+      "sha256": "740b2d63bb50eee9fb35f01c567ec8d3588c5bbd548e2b8d280932be30d82f53",
+      "version": "2.2.3",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.soupsieve",
+      "repo": "xbmc/official-omega",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.soupsieve/script.module.soupsieve-2.4.1.zip",
+      "sha256": "dd8c8f17c3c8e8a87b700d2c076f6771a81b08e3ba313bb5c64ddc1500788d8b",
+      "version": "2.4.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "plugin.video.dailymotion_com",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/plugin.video.dailymotion_com/plugin.video.dailymotion_com-2.4.5.zip",
+      "sha256": "952085f320df8f7d2b1f31af52b1ce73197cf62bc01a9c150ea178906b21ad79",
+      "version": "2.4.5",
+      "license": "GPL-2.0-or-later",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.backports.zoneinfo",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.backports.zoneinfo/script.module.backports.zoneinfo-0.2.1.zip",
+      "sha256": "e9f2a4ad3fb491c9165025b24cf36d0722044686e37ea3521e316eb13d77f8b9",
+      "version": "0.2.1",
+      "license": "Apache-2.0",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.defusedxml",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.defusedxml/script.module.defusedxml-0.6.0+matrix.1.zip",
+      "sha256": "11ca2fcf2791d5192ee7e529e3015952c12b5527637c0501da8f4ad63de522cc",
+      "version": "0.6.0+matrix.1",
+      "license": "PSF",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.go",
+      "repo": "loopaddon.uk",
+      "url": "https://loopaddon.uk/zips19/script.module.go/script.module.go-1.0.5.1.zip",
+      "sha256": "4046137c06337628d85be53e1a59381ef85b9a6370fecc760a5d139e345ebd34",
+      "version": "1.0.5.1",
+      "license": "See upstream github.com/bogdanfinn/tls-client and its dependencies",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.jetextractors",
+      "repo": "loopaddon.uk",
+      "url": "https://loopaddon.uk/zips19/script.module.jetextractors/script.module.jetextractors-3.3.35.zip",
+      "sha256": "47796073d460ced9966113e9fac8b835ab181b7e610070e0c30e116946583802",
+      "version": "3.3.35",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.pyamf",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.pyamf/script.module.pyamf-0.8.10+matrix.4.zip",
+      "sha256": "1eb3a6d50d0c7e2a81432c304d9e105343a66e13aaca5bacadd7b9b7e41a3b94",
+      "version": "0.8.10+matrix.4",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.pyjsparser",
+      "repo": "loopaddon.uk",
+      "url": "https://loopaddon.uk/zips19/script.module.pyjsparser/script.module.pyjsparser-3.0.0.zip",
+      "sha256": "3d1643e63938a90527f6addf0f465914fbcc711d7dddaccffc10cf9c9efe7989",
+      "version": "3.0.0",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.pytz",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.pytz/script.module.pytz-2023.3.0+matrix.1.zip",
+      "sha256": "ac770594355682d2b9c7c9d5a9ad468e14f7fd08ba05ea6ecfaea5333495babe",
+      "version": "2023.3.0+matrix.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.tzdata",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.tzdata/script.module.tzdata-2023.3.0+matrix.1.zip",
+      "sha256": "d7e744b11598a1403768debafbfcfc4ad6248f9027573517a42fd810f19ecd13",
+      "version": "2023.3.0+matrix.1",
+      "license": "Apache-2.0",
+      "install": "app",
+      "remove_services": false
+    },
+    {
+      "id": "script.module.tzlocal",
+      "repo": "mirrors.kodi.tv",
+      "url": "https://mirrors.kodi.tv/addons/omega/script.module.tzlocal/script.module.tzlocal-5.0.1.zip",
+      "sha256": "8e1e660ba10b629bff21cb125ede8deb2b604442e67741d37f3a6f306a49a668",
+      "version": "5.0.1",
+      "license": "MIT",
+      "install": "app",
+      "remove_services": false
+    }
+  ],
+  "provider_packages": [
+    {
+      "name": "prism-a4k",
+      "repo": "Goldenfreddy0703/a4kScrapers",
+      "commit": "3b85cc768a975dab03a9d9e9d70bc830d6f7508b",
+      "url": "https://codeload.github.com/Goldenfreddy0703/a4kScrapers/zip/3b85cc768a975dab03a9d9e9d70bc830d6f7508b",
+      "sha256": "ef0d25b927dc67ed0bd5e6eb07534c28d90c19345b4be997b70a5978eaad77ae",
+      "root": "a4kScrapers-3b85cc768a975dab03a9d9e9d70bc830d6f7508b/",
+      "version": "2.99.199",
+      "license": "GPL-3.0",
+      "destination": "provider-fallback/prism-a4k"
+    }
+  ],
+  "license_texts": [
+    {
+      "path": "licenses/GPL-3.0.md",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "purpose": "Complete GNU GPL v3 text for upstream packages which retain GPL notices but omit a separate licence file."
+    },
+    {
+      "path": "licenses/segno-1.6.6-BSD-3-Clause.md",
+      "url": "https://raw.githubusercontent.com/heuer/segno/9b67a3f2914be966c35dd8f00bef19d01b9ec68e/LICENSE",
+      "sha256": "de6c85fccf5d52902aa13dfe2dc6d2a2a106fc3419ed438f3460f0d4b76a6935",
+      "purpose": "Upstream Segno 1.6.6 BSD notice for vendored Jacktook files; packaged files differ from this upstream tag and require further provenance review."
+    },
+    {
+      "path": "licenses/cloudscraper-1.2.60-MIT.md",
+      "url": "https://raw.githubusercontent.com/VeNoMouS/cloudscraper/d54abb0fac5743eb7122debe9807eec541613a0b/LICENSE",
+      "sha256": "96e0bd3493c45f42404142969335a500e69a13af5f34a9d6d6e22e0ca9961117",
+      "purpose": "Upstream cloudscraper 1.2.60 MIT notice for the a4kScrapers vendored subtree; differences and additional files require further provenance review."
+    }
+  ],
+  "data_assets": [
+    {
+      "name": "otaku-mappings",
+      "repo": "Goldenfreddy0703/Otaku-Mappings",
+      "commit": "58f5e5799c3513fc047f308ce54c9c5435befed9",
+      "url": "https://raw.githubusercontent.com/Goldenfreddy0703/Otaku-Mappings/58f5e5799c3513fc047f308ce54c9c5435befed9/anime_mappings.db",
+      "sha256": "36ba8b785385787131f2f3e8ed218ddd4ceb2f9db16a2cd973db3bede9a47162",
+      "bytes": 6021120,
+      "file": "otaku-mappings.db",
+      "destination": "provider-fallback/otaku/mappings.db",
+      "purpose": "Public anime ID mappings used by upstream Otaku service; no account or watch state.",
+      "format": "sqlite",
+      "tables": {
+        "anime": [
+          "mal_id",
+          "anilist_id",
+          "themoviedb_id",
+          "thetvdb_season",
+          "thetvdb_part"
+        ],
+        "activities": [
+          "sync_id",
+          "last_updated"
+        ]
+      },
+      "licence_note": "Upstream repository has no separate licence declaration; this is the public identifier database fetched by upstream Otaku service.py, not user profile data."
+    }
+  ],
+  "sports_roots": []
+}

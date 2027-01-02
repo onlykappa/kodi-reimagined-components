@@ -1,0 +1,786 @@
+[
+ [
+  "Colours, layout, menu and rows",
+  "Colores, diseño, menú y filas",
+  "Couleurs, disposition, menu et rangées",
+  "Farben, Layout, Menü und Reihen",
+  "Colori, layout, menu e righe",
+  "Cores, disposição, menu e filas"
+ ],
+ [
+  "Options",
+  "Opciones",
+  "Options",
+  "Optionen",
+  "Opzioni",
+  "Opções"
+ ],
+ [
+  "Menu and rows",
+  "Menú y filas",
+  "Menu et rangées",
+  "Menü und Reihen",
+  "Menu e righe",
+  "Menu e filas"
+ ],
+ [
+  "Menu",
+  "Menú",
+  "Menu",
+  "Menü",
+  "Menu",
+  "Menu"
+ ],
+ [
+  "Start page",
+  "Página de inicio",
+  "Page d'ouverture",
+  "Startseite",
+  "Pagina iniziale",
+  "Página inicial"
+ ],
+ [
+  "Size and shape of lists",
+  "Tamaño y forma de las listas",
+  "Taille et forme des listes",
+  "Größe und Form der Listen",
+  "Dimensione e forma degli elenchi",
+  "Tamanho e forma das listas"
+ ],
+ [
+  "Marks on posters",
+  "Marcas en los pósteres",
+  "Marques sur les affiches",
+  "Zeichen auf Postern",
+  "Segni sui poster",
+  "Marcas nos pósteres"
+ ],
+ [
+  "What a film or show page lists",
+  "Qué muestra la página de un título",
+  "Ce que montre la page d'un titre",
+  "Was eine Titelseite zeigt",
+  "Cosa mostra la pagina di un titolo",
+  "O que mostra a página de um título"
+ ],
+ [
+  "Buttons while playing",
+  "Botones durante la reproducción",
+  "Boutons pendant la lecture",
+  "Tasten beim Abspielen",
+  "Pulsanti durante la visione",
+  "Botões durante a reprodução"
+ ],
+ [
+  "The buttons and their order",
+  "Los botones y su orden",
+  "Les boutons et leur ordre",
+  "Die Tasten und ihre Folge",
+  "I pulsanti e il loro ordine",
+  "Os botões e a sua ordem"
+ ],
+ [
+  "What is on Home, Movies and TV",
+  "Qué hay en Inicio, Películas y TV",
+  "Le contenu d'Accueil, Films et TV",
+  "Was auf Start, Filme und TV steht",
+  "Cosa c'è in Home, Film e TV",
+  "O que há em Início, Filmes e TV"
+ ],
+ [
+  "What opens first",
+  "Qué se abre primero",
+  "Ce qui s'ouvre en premier",
+  "Was zuerst öffnet",
+  "Cosa si apre per primo",
+  "O que abre primeiro"
+ ],
+ [
+  "The rest of the look",
+  "El resto del aspecto",
+  "Le reste de l'apparence",
+  "Der Rest des Aussehens",
+  "Il resto dell'aspetto",
+  "O resto do aspeto"
+ ],
+ [
+  "Fills the Home rows",
+  "Llena las filas de Inicio",
+  "Remplit les rangées d'Accueil",
+  "Füllt die Startreihen",
+  "Riempie le righe della Home",
+  "Preenche as filas do Início"
+ ],
+ [
+  "Reset all to defaults",
+  "Restablecer todo",
+  "Tout réinitialiser",
+  "Alles zurücksetzen",
+  "Ripristina tutto",
+  "Repor tudo"
+ ],
+ [
+  "Reset all to defaults?",
+  "¿Restablecer todo?",
+  "Tout réinitialiser ?",
+  "Alles zurücksetzen?",
+  "Ripristinare tutto?",
+  "Repor tudo?"
+ ],
+ [
+  "Every page goes back to how it was when new. Sign-ins and favourites stay.",
+  "Todas las páginas vuelven a estar como al principio. Las cuentas y los favoritos se quedan.",
+  "Chaque page redevient comme au début. Les connexions et les favoris restent.",
+  "Jede Seite wird wieder wie neu. Anmeldungen und Favoriten bleiben.",
+  "Ogni pagina torna come nuova. Accessi e preferiti restano.",
+  "Todas as páginas voltam ao início. Contas e favoritos ficam."
+ ],
+ [
+  "Reset %s?",
+  "¿Restablecer %s?",
+  "Réinitialiser %s ?",
+  "%s zurücksetzen?",
+  "Ripristinare %s?",
+  "Repor %s?"
+ ],
+ [
+  "This page goes back to how it was when new.",
+  "Esta página vuelve a estar como al principio.",
+  "Cette page redevient comme au début.",
+  "Diese Seite wird wieder wie neu.",
+  "Questa pagina torna come nuova.",
+  "Esta página volta ao início."
+ ],
+ [
+  "Back to the rows the app came with.",
+  "Vuelven las filas que traía la app.",
+  "Retour aux rangées d'origine.",
+  "Zurück zu den Reihen der App.",
+  "Tornano le righe originali dell'app.",
+  "Voltam as filas originais da app."
+ ],
+ [
+  "Back to Home.",
+  "Vuelve a Inicio.",
+  "Retour à Accueil.",
+  "Zurück zu Start.",
+  "Torna alla Home.",
+  "Volta ao Início."
+ ],
+ [
+  "What opens when you start the app.",
+  "Lo que se abre al iniciar la app.",
+  "Ce qui s'ouvre au lancement de l'app.",
+  "Was beim Start der App öffnet.",
+  "Cosa si apre all'avvio dell'app.",
+  "O que abre ao iniciar a app."
+ ],
+ [
+  "(default)",
+  "(predeterminado)",
+  "(par défaut)",
+  "(Standard)",
+  "(predefinito)",
+  "(predefinido)"
+ ],
+ [
+  "Where you left off",
+  "Donde lo dejaste",
+  "Là où vous étiez",
+  "Wo du aufgehört hast",
+  "Dove eri rimasto",
+  "Onde ficou"
+ ],
+ [
+  "Opens on %s",
+  "Se abre en %s",
+  "S'ouvre sur %s",
+  "Öffnet mit %s",
+  "Si apre su %s",
+  "Abre em %s"
+ ],
+ [
+  "Opens on the page you left",
+  "Se abre en la página que dejaste",
+  "S'ouvre sur la page quittée",
+  "Öffnet die zuletzt offene Seite",
+  "Si apre sulla pagina lasciata",
+  "Abre na página que deixou"
+ ],
+ [
+  "LOOK",
+  "ASPECTO",
+  "APPARENCE",
+  "AUSSEHEN",
+  "ASPETTO",
+  "ASPETO"
+ ],
+ [
+  "OPTIONS",
+  "OPCIONES",
+  "OPTIONS",
+  "OPTIONEN",
+  "OPZIONI",
+  "OPÇÕES"
+ ],
+ [
+  "MENU AND ROWS",
+  "MENÚ Y FILAS",
+  "MENU ET RANGÉES",
+  "MENÜ UND REIHEN",
+  "MENU E RIGHE",
+  "MENU E FILAS"
+ ],
+ [
+  "TOOLS AND HELP",
+  "HERRAMIENTAS Y AYUDA",
+  "OUTILS ET AIDE",
+  "WERKZEUGE UND HILFE",
+  "STRUMENTI E AIUTO",
+  "FERRAMENTAS E AJUDA"
+ ],
+ [
+  "PICK ONE",
+  "ELIGE UNO",
+  "CHOISISSEZ",
+  "WÄHLE EINEN",
+  "SCEGLINE UNO",
+  "ESCOLHE UM"
+ ],
+ [
+  "Games, scores and replays",
+  "Partidos, resultados y repeticiones",
+  "Matchs, scores et rediffusions",
+  "Spiele, Ergebnisse und Wiederholungen",
+  "Partite, risultati e repliche",
+  "Jogos, resultados e repetições"
+ ],
+ [
+  "Turning one on turns the other off.",
+  "Al activar uno se desactiva el otro.",
+  "Activer l'un désactive l'autre.",
+  "Wird einer eingeschaltet, geht der andere aus.",
+  "Attivandone uno si disattiva l'altro.",
+  "Ao ligar um, o outro desliga-se."
+ ],
+ [
+  "YOUR MENU, IN ORDER",
+  "TU MENÚ, EN ORDEN",
+  "VOTRE MENU, DANS L'ORDRE",
+  "DEIN MENÜ, DER REIHE NACH",
+  "IL TUO MENU, IN ORDINE",
+  "O TEU MENU, POR ORDEM"
+ ],
+ [
+  "Your pick",
+  "Tu elección",
+  "Votre choix",
+  "Deine Wahl",
+  "La tua scelta",
+  "A tua escolha"
+ ],
+ [
+  "Select a button to move it.",
+  "Selecciona un botón para moverlo.",
+  "Sélectionnez un bouton pour le déplacer.",
+  "Wähle eine Taste, um sie zu verschieben.",
+  "Seleziona un pulsante per spostarlo.",
+  "Seleciona um botão para o mover."
+ ],
+ [
+  "Arrows move it. Press OK to drop it.",
+  "Las flechas lo mueven. Pulsa OK para soltarlo.",
+  "Les flèches le déplacent. Appuyez sur OK pour le poser.",
+  "Die Pfeile verschieben sie. Mit OK ablegen.",
+  "Le frecce lo spostano. Premi OK per lasciarlo.",
+  "As setas movem-no. Prime OK para o largar."
+ ],
+ [
+  "Back to Sports, in the usual order.",
+  "Vuelve a Deportes, en el orden habitual.",
+  "Retour à Sports, dans l'ordre habituel.",
+  "Zurück zu Sport, in der üblichen Reihenfolge.",
+  "Torna a Sport, nell'ordine abituale.",
+  "Volta a Desporto, na ordem habitual."
+ ],
+ [
+  "Red",
+  "Rojo",
+  "Rouge",
+  "Rot",
+  "Rosso",
+  "Vermelho"
+ ],
+ [
+  "Teal",
+  "Verde azulado",
+  "Sarcelle",
+  "Petrol",
+  "Verde acqua",
+  "Azul-petróleo"
+ ],
+ [
+  "Blue",
+  "Azul",
+  "Bleu",
+  "Blau",
+  "Blu",
+  "Azul"
+ ],
+ [
+  "Purple",
+  "Morado",
+  "Violet",
+  "Lila",
+  "Viola",
+  "Roxo"
+ ],
+ [
+  "The colour of buttons and marks",
+  "El color de botones y marcas",
+  "La couleur des boutons et des marques",
+  "Die Farbe von Knöpfen und Zeichen",
+  "Il colore di pulsanti e segni",
+  "A cor dos botões e marcas"
+ ],
+ [
+  "COLOUR",
+  "COLOR",
+  "COULEUR",
+  "FARBE",
+  "COLORE",
+  "COR"
+ ],
+ [
+  "WHAT CHANGES",
+  "QUÉ CAMBIA",
+  "CE QUI CHANGE",
+  "WAS SICH ÄNDERT",
+  "COSA CAMBIA",
+  "O QUE MUDA"
+ ],
+ [
+  "Your colour goes on the page you are on, Play, the chosen season, stars and links.",
+  "Tu color va en la página en la que estás, Reproducir, la temporada elegida, las estrellas y los enlaces.",
+  "Votre couleur va sur la page où vous êtes, Lecture, la saison choisie, les étoiles et les liens.",
+  "Deine Farbe kommt auf die Seite, auf der du bist, Abspielen, die gewählte Staffel, Sterne und Links.",
+  "Il tuo colore va sulla pagina in cui sei, Riproduci, la stagione scelta, le stelle e i link.",
+  "A sua cor vai na página em que está, Reproduzir, a temporada escolhida, estrelas e links."
+ ],
+ [
+  "Back to the normal look.",
+  "Vuelve al aspecto normal.",
+  "Retour à l'apparence normale.",
+  "Zurück zum normalen Aussehen.",
+  "Si torna all'aspetto normale.",
+  "Volta ao aspeto normal."
+ ],
+ [
+  "Season 1",
+  "Temporada 1",
+  "Saison 1",
+  "Staffel 1",
+  "Stagione 1",
+  "Temporada 1"
+ ],
+ [
+  "Season 2",
+  "Temporada 2",
+  "Saison 2",
+  "Staffel 2",
+  "Stagione 2",
+  "Temporada 2"
+ ],
+ [
+  "+  Add rows",
+  "+  Añadir filas",
+  "+  Ajouter des rangées",
+  "+  Reihen hinzufügen",
+  "+  Aggiungi righe",
+  "+  Adicionar linhas"
+ ],
+ [
+  "Add rows",
+  "Añadir filas",
+  "Ajouter des rangées",
+  "Reihen hinzufügen",
+  "Aggiungi righe",
+  "Adicionar linhas"
+ ],
+ [
+  "Always first",
+  "Siempre la primera",
+  "Toujours en premier",
+  "Immer zuerst",
+  "Sempre per prima",
+  "Sempre a primeira"
+ ],
+ [
+  "Reset all tabs",
+  "Restablecer todas las pestañas",
+  "Réinitialiser tous les onglets",
+  "Alle Tabs zurücksetzen",
+  "Ripristina tutte le schede",
+  "Repor todos os separadores"
+ ],
+ [
+  "Action and Adventure",
+  "Acción y aventura",
+  "Action et aventure",
+  "Action und Abenteuer",
+  "Azione e avventura",
+  "Ação e aventura"
+ ],
+ [
+  "Crime and Thriller",
+  "Crimen y suspense",
+  "Policier et thriller",
+  "Krimi und Thriller",
+  "Poliziesco e thriller",
+  "Crime e thriller"
+ ],
+ [
+  "Sci-Fi and Fantasy",
+  "Ciencia ficción y fantasía",
+  "Science-fiction et fantastique",
+  "Sci-Fi und Fantasy",
+  "Fantascienza e fantasy",
+  "Ficção científica e fantasia"
+ ],
+ [
+  "Because You Watched",
+  "Porque viste",
+  "Parce que vous avez regardé",
+  "Weil du gesehen hast",
+  "Perché hai guardato",
+  "Porque viu"
+ ],
+ [
+  "Box Office",
+  "Taquilla",
+  "Box-office",
+  "Kinokasse",
+  "Botteghino",
+  "Bilheteira"
+ ],
+ [
+  "Coming Up",
+  "Próximamente",
+  "À venir",
+  "Demnächst",
+  "In arrivo",
+  "Em breve"
+ ],
+ [
+  "Most Anticipated",
+  "Lo más esperado",
+  "Les plus attendus",
+  "Am meisten erwartet",
+  "I più attesi",
+  "Mais aguardados"
+ ],
+ [
+  "Most Watched This Week",
+  "Lo más visto esta semana",
+  "Les plus vus cette semaine",
+  "Diese Woche am meisten gesehen",
+  "I più visti questa settimana",
+  "Mais vistos esta semana"
+ ],
+ [
+  "New Episodes",
+  "Episodios nuevos",
+  "Nouveaux épisodes",
+  "Neue Folgen",
+  "Nuovi episodi",
+  "Novos episódios"
+ ],
+ [
+  "Popular",
+  "Popular",
+  "Populaires",
+  "Beliebt",
+  "Popolari",
+  "Populares"
+ ],
+ [
+  "Recently Downloaded Episodes",
+  "Episodios descargados recientemente",
+  "Épisodes téléchargés récemment",
+  "Zuletzt geladene Folgen",
+  "Episodi scaricati di recente",
+  "Episódios transferidos recentemente"
+ ],
+ [
+  "Recently Downloaded Movies",
+  "Películas descargadas recientemente",
+  "Films téléchargés récemment",
+  "Zuletzt geladene Filme",
+  "Film scaricati di recente",
+  "Filmes transferidos recentemente"
+ ],
+ [
+  "Recently Downloaded TV",
+  "Series descargadas recientemente",
+  "Séries téléchargées récemment",
+  "Zuletzt geladene Serien",
+  "Serie scaricate di recente",
+  "Séries transferidas recentemente"
+ ],
+ [
+  "Recommended For You",
+  "Recomendado para ti",
+  "Recommandé pour vous",
+  "Für dich empfohlen",
+  "Consigliati per te",
+  "Recomendado para si"
+ ],
+ [
+  "Recommended Movies",
+  "Películas recomendadas",
+  "Films recommandés",
+  "Empfohlene Filme",
+  "Film consigliati",
+  "Filmes recomendados"
+ ],
+ [
+  "Recommended Shows",
+  "Series recomendadas",
+  "Séries recommandées",
+  "Empfohlene Serien",
+  "Serie consigliate",
+  "Séries recomendadas"
+ ],
+ [
+  "Show as posters",
+  "Mostrar como carteles",
+  "Afficher en affiches",
+  "Als Poster zeigen",
+  "Mostra come locandine",
+  "Mostrar como cartazes"
+ ],
+ [
+  "Show as wide pictures",
+  "Mostrar como imágenes anchas",
+  "Afficher en images larges",
+  "Als breite Bilder zeigen",
+  "Mostra come immagini larghe",
+  "Mostrar como imagens largas"
+ ],
+ [
+  "Simkl Plan to Watch",
+  "Simkl: por ver",
+  "Simkl : à voir",
+  "Simkl: Merkliste",
+  "Simkl: da vedere",
+  "Simkl: para ver"
+ ],
+ [
+  "Simkl Trending",
+  "Simkl: tendencias",
+  "Simkl : tendances",
+  "Simkl: Im Trend",
+  "Simkl: di tendenza",
+  "Simkl: tendências"
+ ],
+ [
+  "This tab is full. Take a row away first.",
+  "Esta pestaña está llena. Quita antes una fila.",
+  "Cet onglet est plein. Retirez d'abord une rangée.",
+  "Dieser Tab ist voll. Nimm zuerst eine Reihe weg.",
+  "Questa scheda è piena. Togli prima una riga.",
+  "Este separador está cheio. Retire primeiro uma linha."
+ ],
+ [
+  "Trending Now",
+  "Tendencias ahora",
+  "Tendances du moment",
+  "Gerade im Trend",
+  "Di tendenza ora",
+  "Em tendência agora"
+ ],
+ [
+  "Trending This Week",
+  "Tendencias de la semana",
+  "Tendances de la semaine",
+  "Diese Woche im Trend",
+  "Di tendenza questa settimana",
+  "Em tendência esta semana"
+ ],
+ [
+  "Watchlist",
+  "Lista de seguimiento",
+  "À regarder",
+  "Merkliste",
+  "Da guardare",
+  "Lista para ver"
+ ],
+ [
+  "Layout",
+  "Diseño",
+  "Disposition",
+  "Layout",
+  "Disposizione",
+  "Disposição"
+ ],
+ [
+  "Big picture",
+  "Imagen grande",
+  "Grande image",
+  "Großes Bild",
+  "Immagine grande",
+  "Imagem grande"
+ ],
+ [
+  "Shift",
+  "Shift",
+  "Shift",
+  "Shift",
+  "Shift",
+  "Shift"
+ ],
+ [
+  "Six tabs",
+  "Seis pestañas",
+  "Six onglets",
+  "Sechs Tabs",
+  "Sei schede",
+  "Seis abas"
+ ],
+ [
+  "Side",
+  "Al lado",
+  "Sur le côté",
+  "Seitlich",
+  "Di lato",
+  "Ao lado"
+ ],
+ [
+  "More fit: Sports and Live TV",
+  "Caben más: Deportes y TV en vivo",
+  "Plus de place : Sports et TV en direct",
+  "Mehr passt: Sport und Live-TV",
+  "Ce ne stanno di più: Sport e TV in diretta",
+  "Cabem mais: Esportes e TV ao vivo"
+ ],
+ [
+  "Small",
+  "Pequeño",
+  "Petit",
+  "Klein",
+  "Piccolo",
+  "Pequeno"
+ ],
+ [
+  "Large",
+  "Grande",
+  "Grand",
+  "Groß",
+  "Grande",
+  "Grande"
+ ],
+ [
+  "SIZE",
+  "TAMAÑO",
+  "TAILLE",
+  "GRÖSSE",
+  "DIMENSIONE",
+  "TAMANHO"
+ ],
+ [
+  "MENU",
+  "MENÚ",
+  "MENU",
+  "MENÜ",
+  "MENU",
+  "MENU"
+ ],
+ [
+  "HOME, MOVIES AND TV",
+  "INICIO, PELÍCULAS Y TV",
+  "ACCUEIL, FILMS ET TV",
+  "START, FILME UND TV",
+  "HOME, FILM E TV",
+  "INÍCIO, FILMES E TV"
+ ],
+ [
+  "These pictures are your own Home, as it is right now. Pick something and they change with it.",
+  "Estas imágenes son tu propio Inicio, tal como está ahora. Elige algo y cambian con ello.",
+  "Ces images montrent votre propre Accueil, tel qu'il est maintenant. Choisissez et elles changent aussi.",
+  "Diese Bilder zeigen deine eigene Startseite, so wie sie gerade ist. Wähle etwas und sie ändern sich mit.",
+  "Queste immagini sono la tua Home, com'è adesso. Scegli qualcosa e cambiano anche loro.",
+  "Estas imagens são o seu próprio Início, como está agora. Escolha algo e elas mudam junto."
+ ],
+ [
+  "How pages and rows are laid out",
+  "Cómo se disponen las páginas y filas",
+  "Disposition des pages et des rangées",
+  "Wie Seiten und Reihen angeordnet sind",
+  "Come sono disposte pagine e righe",
+  "Como páginas e linhas são organizadas"
+ ],
+ [
+  "Exit",
+  "Salir",
+  "Quitter",
+  "Beenden",
+  "Esci",
+  "Sair"
+ ],
+ [
+  "Light or dark",
+  "Claro u oscuro",
+  "Clair ou sombre",
+  "Hell oder dunkel",
+  "Chiaro o scuro",
+  "Claro ou escuro"
+ ],
+ [
+  "LIGHT OR DARK",
+  "CLARO U OSCURO",
+  "CLAIR OU SOMBRE",
+  "HELL ODER DUNKEL",
+  "CHIARO O SCURO",
+  "CLARO OU ESCURO"
+ ],
+ [
+  "Light",
+  "Claro",
+  "Clair",
+  "Hell",
+  "Chiaro",
+  "Claro"
+ ],
+ [
+  "Dark",
+  "Oscuro",
+  "Sombre",
+  "Dunkel",
+  "Scuro",
+  "Escuro"
+ ],
+ [
+  "Automatic follows your phone or computer.",
+  "Automático sigue a tu teléfono u ordenador.",
+  "Automatique suit votre téléphone ou ordinateur.",
+  "Automatisch folgt deinem Handy oder Computer.",
+  "Automatico segue il tuo telefono o computer.",
+  "Automático segue o seu telemóvel ou computador."
+ ],
+ [
+  "Big posters",
+  "Carátulas grandes",
+  "Grandes affiches",
+  "Große Poster",
+  "Locandine grandi",
+  "Capas grandes"
+ ],
+ [
+  "How movies and shows look when you open a row, Library or Search. These pictures are your own.",
+  "Cómo se ven las películas y series al abrir una fila, Biblioteca o Buscar. Estas imágenes son las tuyas.",
+  "L’aspect des films et séries quand vous ouvrez une rangée, la Biblio ou la Recherche. Ces images sont les vôtres.",
+  "So sehen Filme und Serien aus, wenn du eine Reihe, Mediathek oder Suche öffnest. Diese Bilder sind deine eigenen.",
+  "Come appaiono film e serie quando apri una riga, la Libreria o Cerca. Queste immagini sono le tue.",
+  "Como os filmes e séries aparecem ao abrir uma fila, a Biblioteca ou Pesquisar. Estas imagens são as suas."
+ ]
+]

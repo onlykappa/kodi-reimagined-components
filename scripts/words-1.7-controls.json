@@ -1,0 +1,20 @@
+[
+["What shows while you watch.", "Lo que se ve mientras miras.", "Ce qui s’affiche pendant la lecture.", "Was beim Ansehen zu sehen ist.", "Cosa si vede durante la visione.", "O que aparece enquanto vês."],
+["Skip by", "Saltar", "Avancer de", "Springen um", "Salta di", "Saltar"],
+["Hide buttons after", "Ocultar botones tras", "Masquer les boutons après", "Knöpfe ausblenden nach", "Nascondi i pulsanti dopo", "Ocultar botões após"],
+["default", "normal", "par défaut", "Standard", "normale", "normal", "choice"],
+["Next Episode button", "Botón Siguiente episodio", "Bouton Épisode suivant", "Knopf „Nächste Folge“", "Pulsante Episodio successivo", "Botão Episódio seguinte"],
+["Playback speed button", "Botón Velocidad", "Bouton Vitesse de lecture", "Knopf „Geschwindigkeit“", "Pulsante Velocità", "Botão Velocidade"],
+["Video settings button", "Botón Ajustes de vídeo", "Bouton Réglages vidéo", "Knopf „Videoeinstellungen“", "Pulsante Impostazioni video", "Botão Definições de vídeo"],
+["Artwork when paused", "Imagen en pausa", "Image en pause", "Bild bei Pause", "Immagine in pausa", "Imagem em pausa"],
+["Description & rating when paused", "Descripción y nota en pausa", "Description et note en pause", "Beschreibung & Wertung bei Pause", "Descrizione e voto in pausa", "Descrição e nota em pausa"],
+["Close, play, sound, subtitles and AirPlay always show.", "Cerrar, reproducir, sonido, subtítulos y AirPlay siempre se ven.", "Fermer, lecture, son, sous-titres et AirPlay restent toujours.", "Schließen, Abspielen, Ton, Untertitel und AirPlay bleiben immer.", "Chiudi, play, audio, sottotitoli e AirPlay ci sono sempre.", "Fechar, reproduzir, som, legendas e AirPlay aparecem sempre."],
+["While watching a movie", "Al ver una película", "Pendant un film", "Beim Ansehen eines Films", "Durante un film", "Ao ver um filme"],
+["Only what you use", "Solo lo que usas", "Seulement ce que vous utilisez", "Nur was du benutzt", "Solo ciò che usi", "Só o que usas"],
+["While watching an episode", "Al ver un episodio", "Pendant un épisode", "Beim Ansehen einer Folge", "Durante un episodio", "Ao ver um episódio"],
+["Example Film", "Película de ejemplo", "Film d’exemple", "Beispielfilm", "Film di esempio", "Filme de exemplo"],
+["Example Show", "Serie de ejemplo", "Série d’exemple", "Beispielserie", "Serie di esempio", "Série de exemplo"],
+["Artwork", "Imagen", "Image", "Bild", "Immagine", "Imagem"],
+["A short description of the movie shows here.", "Aquí se ve una breve descripción de la película.", "Une courte description du film s’affiche ici.", "Hier steht eine kurze Beschreibung des Films.", "Qui c’è una breve descrizione del film.", "Aqui aparece uma breve descrição do filme."],
+["Reset to defaults", "Restablecer", "Rétablir par défaut", "Zurücksetzen", "Ripristina", "Repor"]
+]

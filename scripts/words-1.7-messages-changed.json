@@ -1,0 +1,17 @@
+[
+["This item has no TMDb id, so it cannot be looked up.", "We couldn’t find details for this one, so it can’t be downloaded."],
+["The download engine could not start because its network port is busy. Close Kodi completely and open it again, then try the download again.", "Downloads couldn’t start. Close the app all the way, open it and try again."],
+["No aired episodes could be verified for this season. Try refreshing the show.", "We couldn’t check which episodes are out. Refresh the show and try again."],
+["This Drive upload did not pass verification", "The copy on Google Drive didn’t come through right. Try again."],
+["This show has no TMDb match yet, so its episodes cannot be looked up again.", "We don’t have this show’s details yet, so we can’t look for its episodes."],
+["This show has no TMDb match yet, so its season cannot be looked up.", "We don’t have this show’s details yet, so we can’t look for its episodes."],
+["TMDb did not recognise \"%s\", so its other versions cannot be looked up.", "We couldn’t find details for this one, so we can’t look for other versions."],
+["This operation could not finish. Check the connection or file and try again.", "That didn’t work. Check your internet and try again."],
+["Could not read the selected torrent metadata.", "Couldn’t open that one. Pick another."],
+["The site answered with an error (HTTP %d).", "The site had a problem. Try again later."],
+["The configuration could not be saved.", "Your settings couldn’t be saved."],
+["No usable episode sources were found. Try again later.", "Nothing found for these episodes. Try again later."],
+["No other version was found for this season. Repair can look again later.", "No other version found yet. Repair can look again later."],
+["This video is not a web stream, so a TV cannot open it by itself.", "This one can’t be sent to your TV by itself."],
+["The media route is incomplete; use normal item information/episode navigation and record this failure.", "Couldn’t open this. Open its page and play it from there."]
+]

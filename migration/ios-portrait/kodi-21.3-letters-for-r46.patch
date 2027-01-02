@@ -1,0 +1,49 @@
+diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
+index 5c68835..e7c2ff8 100644
+--- a/xbmc/application/Application.cpp
++++ b/xbmc/application/Application.cpp
+@@ -951,6 +951,15 @@ bool CApplication::Initialize()
+ 
+     CServiceBroker::RegisterTextureCache(std::make_shared<CTextureCache>());
+ 
++#if defined(TARGET_DARWIN_IOS)
++    // Kodi-iOS r46: the letters get their size while the skin is loaded, from the screen without the free strips at its
++    // top and foot. Kodi asked for the strips only when it was up (onXbmcAlive), so after a start without a reload all
++    // letters were 12 % too tall on an iPhone. Not before this line: the start picture above fills the whole screen.
++    // No lock is held here; the call waits for the main thread, as the later one does.
++    void KodiIOSStripsBeforeSkin(); // XBMCController.mm
++    KodiIOSStripsBeforeSkin();
++#endif
++
+     std::string skinId = settings->GetString(CSettings::SETTING_LOOKANDFEEL_SKIN);
+     if (!skinHandling->LoadSkin(skinId))
+     {
+diff --git a/xbmc/platform/darwin/ios/XBMCController.mm b/xbmc/platform/darwin/ios/XBMCController.mm
+index 08a61c4..9339fb8 100644
+--- a/xbmc/platform/darwin/ios/XBMCController.mm
++++ b/xbmc/platform/darwin/ios/XBMCController.mm
+@@ -1062,7 +1062,13 @@ static BOOL s_viewCovered = NO;
+ - (void)onXbmcAlive
+ {
+   m_debugLogSharingPresenter = std::make_unique<DebugLogSharingPresenter>();
++  // Kodi-iOS r46: the skin is loaded by now, with these strips (KodiIOSStripsBeforeSkin).
++  const EdgeInsets early = CDisplaySettings::GetInstance().GetCurrentResolutionInfo().guiInsets;
+   [self setGUIInsetsFromMainThread:NO];
++  const EdgeInsets now = CDisplaySettings::GetInstance().GetCurrentResolutionInfo().guiInsets;
++  if (early.top != now.top || early.bottom != now.bottom || early.left != now.left || early.right != now.right)
++    CLog::Log(LOGWARNING, "Letters: the free strips were not known before the skin was loaded (top {} then, {} now; foot {} then, {} now), the letters have a wrong height until the skin is loaded again",
++              early.top, now.top, early.bottom, now.bottom);
+   // Kodi-iOS r11: keep the screen's orientation following playback (a rotation can be refused mid-animation).
+   dispatch_async(dispatch_get_main_queue(), ^{
+     [NSTimer scheduledTimerWithTimeInterval:0.5
+@@ -1479,3 +1485,10 @@ static BOOL s_viewCovered = NO;
+ }
+ 
+ @end
++
++// Kodi-iOS r46: Application.cpp asks for this right before it loads the skin.
++void KodiIOSStripsBeforeSkin()
++{
++  if (g_xbmcController)
++    [g_xbmcController setGUIInsetsFromMainThread:NO];
++}

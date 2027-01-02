@@ -1,0 +1,120 @@
+name: Android Kodi library for 1.6, compiled only (on build-android, for the saved parts)
+# The library for both processors with the locks (kodi-21.3-locks-for-r46.patch) and "a finger held on an empty place does nothing". No package, no emulator, nothing pinned.
+# No secrets: github.token alone. Nothing is released or tagged; the results are artifacts.
+on:
+  push:
+    branches: [build-android]
+permissions:
+  contents: read
+concurrency:
+  group: android-library-16      # its own line: the look at 1.6 runs beside it
+  cancel-in-progress: false      # the library takes one to three hours: a second push waits
+env:
+  GH_TOKEN: ${{ github.token }}      # provider_addons.py takes two of our kept copies with gh
+  KODI_LIBRARY: own      # not LIBRARY: Python's configure takes that name for its own file (run 53062565628). From the job "library" of this run
+jobs:
+  library:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86]
+    name: Kodi library ${{ matrix.abi }}
+    env:
+      NDK: 21.4.7075529            # r21e, what Kodi's own releases are built with
+      CCACHE_DIR: ${{ github.workspace }}/ccache
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf autopoint bison build-essential ccache curl flex gawk git gperf lib32stdc++6 lib32z1 lib32z1-dev libcurl4-openssl-dev unzip zip zlib1g-dev > /dev/null
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          df -h / | tail -1
+      # The libraries Kodi needs take most of the time. They do not depend on our changes.
+      - id: depends
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kodi/depends
+          key: kodi-android-depends-21.3-r21e-${{ matrix.abi }}-v1-${{ hashFiles('migration/android/kodi/patch_ffmpeg.py') }}
+          restore-keys: kodi-android-depends-21.3-r21e-${{ matrix.abi }}-v1
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache
+          key: kodi-android-ccache-${{ matrix.abi }}-${{ github.run_id }}
+          restore-keys: kodi-android-ccache-${{ matrix.abi }}-
+      - name: Build
+        run: bash migration/android/kodi/build-kodi-android.sh "$RUNNER_TEMP/kodi" "$RUNNER_TEMP/out" ${{ matrix.abi }} . "$ANDROID_HOME" "$ANDROID_HOME/ndk/$NDK"
+      - id: built
+        if: always()
+        run: test -f "$RUNNER_TEMP/kodi/depends/.ffmpeg-change" && echo "ok=true" >> "$GITHUB_OUTPUT" || true
+      - if: always() && steps.depends.outputs.cache-hit != 'true' && steps.built.outputs.ok == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/kodi/depends
+          key: kodi-android-depends-21.3-r21e-${{ matrix.abi }}-v1-${{ hashFiles('migration/android/kodi/patch_ffmpeg.py') }}
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache
+          key: kodi-android-ccache-${{ matrix.abi }}-${{ github.run_id }}
+      - name: Name and checksum
+        run: |
+          cd "$RUNNER_TEMP/out" && rm libkodi.so.sha256 && mv libkodi.so "libkodi-${{ matrix.abi }}.so"
+          sha256sum "libkodi-${{ matrix.abi }}.so" | tee "libkodi-${{ matrix.abi }}.so.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kodi-android-${{ matrix.abi }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Each lock of the shared patch is in Kodi's source exactly once
+        run: |
+          python3 - migration/ios-portrait/kodi-21.3-locks-for-r46.patch "$RUNNER_TEMP/kodi/xbmc" <<'EOF'
+          import re,sys,collections
+          patch,source=sys.argv[1:]
+          LOCK=re.compile(r'(?:lock|clientLock)\(m_\w+(?:\[i\]->m_\w+)?\)|^\s*(?:mutable )?CCriticalSection m_\w+;')
+          want,name=collections.Counter(),''
+          for line in open(patch,encoding='utf-8'):
+              if line.startswith('+++ b/'): name=line[6:].strip()
+              elif line.startswith('+') and LOCK.search(line[1:]): want[name,LOCK.search(line[1:]).group().strip()]+=1
+          wrong=0
+          for (name,what),number in sorted(want.items()):
+              found=sum(1 for line in open(source+'/'+name,encoding='utf-8') if (m:=LOCK.search(line)) and m.group().strip()==what)
+              print('%s: %s, %d in the patch, %d in the source'%(name,what,number,found)); wrong+=found!=number
+          sys.exit('::error::The locks are not in the source exactly once' if wrong or not want else 0)
+          EOF
+      - name: Both changes are in it (after the upload, so that a wrong look costs no library)
+        run: |
+          for words in 'Kodi iOS jump: only' 'Reimagined notices: ' android.permission.POST_NOTIFICATIONS; do
+            grep -aq "$words" "$RUNNER_TEMP/out/libkodi-${{ matrix.abi }}.so" || { echo "::error::Not in the library: $words"; exit 1; }
+          done
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kodi-android-logs-${{ matrix.abi }}
+          path: ${{ runner.temp }}/kodi/*.log
+          retention-days: 3
+
+  # Tests that read the changed Kodi source patch; two of them need Linux and a C++ compiler.
+  patch:
+    name: The tests of Kodi's patch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install pillow==13.0.0
+      - run: |
+          red=""
+          for name in show_parent_navigation show_scrolling kodi_patch_ios kodi_locks smooth_pages glassbar portrait; do python3 -B scripts/test_$name.py || red="$red $name"; done
+          [ -z "$red" ] || { echo "::error::Red:$red"; exit 1; }
